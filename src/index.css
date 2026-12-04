@@ -1,0 +1,279 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Tonal Obsidian Surfaces (Default Dark Mode) */
+  --bg: #0c0d12;
+  --surface-1: #14161f;
+  --surface-2: #1c1f2b;
+  --surface-3: #252938;
+  --outline: #32374a;
+  --text: #f4f5f9;
+  --text-muted: #9ca3b8;
+  --nav-glass: rgba(20, 22, 31, 0.78);
+  --nav-border: rgba(255, 255, 255, 0.12);
+  --nav-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  /* Dynamic Material You Seed (Default: Electric Lilac) */
+  --primary: #d0bcff;
+  --on-primary: #291358;
+  --primary-container: #4a357b;
+  --on-primary-container: #eaddff;
+  --secondary: #ccc2dc;
+  --tertiary: #efb8c8;
+  --glow: rgba(208, 188, 255, 0.35);
+
+  /* Semantic */
+  --success: #6ee7b7;
+  --warning: #fcd34d;
+  --danger: #fda4af;
+
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Light Mode Surface & High-Contrast Palette */
+[data-color-mode="light"] {
+  --bg: #f5f6fa;
+  --surface-1: #ffffff;
+  --surface-2: #eef0f6;
+  --surface-3: #e2e5ef;
+  --outline: #c8cde0;
+  --text: #11131a;
+  --text-muted: #52586e;
+  --nav-glass: rgba(255, 255, 255, 0.82);
+  --nav-border: rgba(17, 19, 26, 0.1);
+  --nav-shadow: 0 14px 38px rgba(17, 19, 26, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  /* Adjusted primary & semantic tones for WCAG AA contrast on light surfaces */
+  --primary: #6750a4;
+  --on-primary: #ffffff;
+  --primary-container: #eaddff;
+  --on-primary-container: #21005d;
+  --secondary: #625b71;
+  --tertiary: #7d5260;
+  --glow: rgba(103, 80, 164, 0.25);
+
+  --success: #0f766e;
+  --warning: #d97706;
+  --danger: #e11d48;
+}
+
+/* Material You Dynamic Theme Presets (Dark & Light calibrated) */
+[data-theme="coral"] {
+  --primary: #ffb4a9;
+  --on-primary: #561e16;
+  --primary-container: #73342a;
+  --on-primary-container: #ffdad4;
+  --tertiary: #ffdcc2;
+  --glow: rgba(255, 180, 169, 0.35);
+}
+
+[data-color-mode="light"][data-theme="coral"] {
+  --primary: #b83b2b;
+  --on-primary: #ffffff;
+  --primary-container: #ffdad4;
+  --on-primary-container: #410e06;
+  --tertiary: #8c4a27;
+  --glow: rgba(184, 59, 43, 0.24);
+}
+
+[data-theme="mint"] {
+  --primary: #7cf8c8;
+  --on-primary: #003826;
+  --primary-container: #005139;
+  --on-primary-container: #98fadd;
+  --tertiary: #a5f3fc;
+  --glow: rgba(124, 248, 200, 0.32);
+}
+
+[data-color-mode="light"][data-theme="mint"] {
+  --primary: #006c4c;
+  --on-primary: #ffffff;
+  --primary-container: #98fadd;
+  --on-primary-container: #002115;
+  --tertiary: #0e7490;
+  --glow: rgba(0, 108, 76, 0.22);
+}
+
+[data-theme="periwinkle"] {
+  --primary: #adc6ff;
+  --on-primary: #002e69;
+  --primary-container: #14448b;
+  --on-primary-container: #d8e2ff;
+  --tertiary: #d0bcff;
+  --glow: rgba(173, 198, 255, 0.35);
+}
+
+[data-color-mode="light"][data-theme="periwinkle"] {
+  --primary: #2b5bb5;
+  --on-primary: #ffffff;
+  --primary-container: #d8e2ff;
+  --on-primary-container: #001a41;
+  --tertiary: #5b4399;
+  --glow: rgba(43, 91, 181, 0.24);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--glow);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--surface-3);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--outline);
+}
+
+@keyframes breatheGlow {
+  0% {
+    transform: translate(-50%, -50%) scale(0.92);
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.12);
+    opacity: 0.9;
+  }
+}
+
+.animate-breathe-glow {
+  animation: breatheGlow 2.4s ease-in-out infinite alternate;
+}
+
+/* Active Bottom Nav Icon Expressive Animations */
+@keyframes globeSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.08);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes handSweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dotBounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-3px) scale(1.15);
+  }
+}
+
+@keyframes bellSwing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(12deg);
+  }
+  40% {
+    transform: rotate(-10deg);
+  }
+  60% {
+    transform: rotate(7deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+
+.nav-icon-globe-active {
+  animation: globeSpin 5.5s linear infinite;
+}
+
+.nav-icon-bell-active {
+  transform-origin: 12px 4px;
+  animation: bellSwing 1.8s ease-in-out infinite;
+}
+
+.nav-icon-hand-active {
+  transform-origin: 12px 13px;
+  animation: handSweep 2.4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+.nav-icon-timer-hand-active {
+  transform-origin: 12px 12px;
+  animation: handSweep 3.2s linear infinite;
+}
+
+.nav-dot-1 {
+  animation: dotBounce 1.2s ease-in-out infinite;
+  animation-delay: 0s;
+}
+.nav-dot-2 {
+  animation: dotBounce 1.2s ease-in-out infinite;
+  animation-delay: 0.16s;
+}
+.nav-dot-3 {
+  animation: dotBounce 1.2s ease-in-out infinite;
+  animation-delay: 0.32s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-breathe-glow,
+  .nav-icon-globe-active,
+  .nav-icon-bell-active,
+  .nav-icon-hand-active,
+  .nav-icon-timer-hand-active,
+  .nav-dot-1,
+  .nav-dot-2,
+  .nav-dot-3 {
+    animation: none;
+  }
+}

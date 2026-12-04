@@ -1,0 +1,264 @@
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Moon, Plus, Sun, Trash2 } from 'lucide-react';
+import { AVAILABLE_WORLD_CITIES, WORLD_REGIONS } from '../data/presets';
+import { WorldCity, WorldRegion } from '../types/clock';
+import { RollingTime } from './RollingTime';
+
+interface WorldClockViewProps {
+  selectedCityIds: string[];
+  use24Hour: boolean;
+  onAddCity: (cityId: string) => void;
+  onRemoveCity: (cityId: string) => void;
+}
+
+function getDeltaFromLocal(now: Date, timezone: string): string {
+  try {
+    const localTime = new Date(now.toLocaleString('en-US'));
+    const cityTime = new Date(now.toLocaleString('en-US', { timeZone: timezone }));
+    const diffMin = Math.round((cityTime.getTime() - localTime.getTime()) / 60000);
+    if (diffMin === 0) return 'Same as local';
+    const sign = diffMin > 0 ? '+' : '-';
+    const abs = Math.abs(diffMin);
+    const h = Math.floor(abs / 60);
+    const m = abs % 60;
+    return m > 0 ? `${sign}${h}h ${m}m` : `${sign}${h}h`;
+  } catch {
+    return '';
+  }
+}
+
+function isDaytimeInZone(now: Date, timezone: string): boolean {
+  try {
+    const hourStr = now.toLocaleTimeString('en-US', {
+      timeZone: timezone,
+      hour: 'numeric',
+      hour12: false,
+    });
+    const hr = parseInt(hourStr, 10);
+    return hr >= 6 && hr < 19;
+  } catch {
+    return true;
+  }
+}
+
+export function WorldClockView({
+  selectedCityIds,
+  use24Hour,
+  onAddCity,
+  onRemoveCity,
+}: WorldClockViewProps) {
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [regionFilter, setRegionFilter] = useState<WorldRegion>('All');
+  const [cityToAdd, setCityToAdd] = useState<string>('');
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const availableToAdd = useMemo(
+    () => AVAILABLE_WORLD_CITIES.filter((c) => !selectedCityIds.includes(c.id)),
+    [selectedCityIds]
+  );
+
+  useEffect(() => {
+    if (availableToAdd.length > 0 && !availableToAdd.some((c) => c.id === cityToAdd)) {
+      setCityToAdd(availableToAdd[0].id);
+    } else if (availableToAdd.length === 0) {
+      setCityToAdd('');
+    }
+  }, [availableToAdd, cityToAdd]);
+
+  const activeCities = useMemo(() => {
+    const mapped = selectedCityIds
+      .map((id) => AVAILABLE_WORLD_CITIES.find((c) => c.id === id))
+      .filter((c): c is WorldCity => Boolean(c));
+    if (regionFilter === 'All') return mapped;
+    return mapped.filter((c) => c.region === regionFilter);
+  }, [selectedCityIds, regionFilter]);
+
+  const localZone = useMemo(() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ');
+    } catch {
+      return 'Local Time';
+    }
+  }, []);
+
+  const localTimeStr = now.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: !use24Hour,
+  });
+
+  const localDateStr = now.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  });
+
+  const istTimeStr = now.toLocaleTimeString('en-US', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: !use24Hour,
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Regional Hub Header & Local / IST Reference */}
+      <section className="rounded-[24px] border border-[var(--outline)]/50 bg-[var(--surface-1)]/85 p-5 sm:px-7 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="text-xs font-semibold text-[var(--primary)]">Regional Hub</div>
+          <div className="mt-0.5 text-base font-bold text-[var(--text)]">{localZone}</div>
+          <div className="mt-0.5 text-xs text-[var(--text-muted)]">
+            {localDateStr} · India IST {istTimeStr}
+          </div>
+        </div>
+        <RollingTime
+          value={localTimeStr}
+          className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)]"
+        />
+      </section>
+
+      {/* Regional Filter & City Selector */}
+      <section className="rounded-[26px] border border-[var(--outline)]/50 bg-[var(--surface-1)]/85 p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-bold text-[var(--text)]">World Clocks</h2>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by region">
+            {WORLD_REGIONS.map((region) => {
+              const active = regionFilter === region;
+              return (
+                <button
+                  key={region}
+                  type="button"
+                  onClick={() => setRegionFilter(region)}
+                  className={`relative min-h-[40px] rounded-full px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    active
+                      ? 'text-[var(--on-primary-container)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface-2)]/80'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="worldRegionPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                      className="absolute inset-0 rounded-full bg-[var(--primary-container)]"
+                    />
+                  )}
+                  <span className="relative z-10">{region}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {availableToAdd.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <select
+              aria-label="Choose city to add"
+              value={cityToAdd}
+              onChange={(e) => setCityToAdd(e.target.value)}
+              className="flex-1 min-w-[220px] min-h-[44px] rounded-[14px] border border-[var(--outline)]/65 bg-[var(--surface-2)]/85 px-3.5 text-sm font-semibold text-[var(--text)]"
+            >
+              {availableToAdd.map((city) => (
+                <option key={city.id} value={city.id}>
+                  {city.city}, {city.country} ({city.region})
+                </option>
+              ))}
+            </select>
+            <motion.button
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.95 }}
+              type="button"
+              onClick={() => cityToAdd && onAddCity(cityToAdd)}
+              className="min-h-[44px] rounded-full bg-[var(--primary)] px-5 inline-flex items-center gap-2 text-xs font-bold text-[var(--on-primary)] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add City</span>
+            </motion.button>
+          </div>
+        )}
+      </section>
+
+      {/* City Cards Grid */}
+      {activeCities.length === 0 ? (
+        <div className="rounded-[24px] border border-[var(--outline)]/50 bg-[var(--surface-1)]/85 p-8 text-center text-sm text-[var(--text-muted)]">
+          No cities saved in {regionFilter} yet. Switch to All or add a city above.
+        </div>
+      ) : (
+        <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <AnimatePresence mode="popLayout">
+            {activeCities.map((city) => {
+              const cityTime = now.toLocaleTimeString('en-US', {
+                timeZone: city.timezone,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: !use24Hour,
+              });
+              const cityDate = now.toLocaleDateString('en-US', {
+                timeZone: city.timezone,
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+              });
+              const delta = getDeltaFromLocal(now, city.timezone);
+              const daytime = isDaytimeInZone(now, city.timezone);
+
+              return (
+                <motion.article
+                  key={city.id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.9, y: 8 }}
+                  transition={{ type: 'spring', stiffness: 340, damping: 26 }}
+                  whileHover={{ y: -2 }}
+                  className="rounded-[24px] border border-[var(--outline)]/45 bg-[var(--surface-1)]/80 p-5 flex flex-col justify-between gap-4 hover:border-[var(--primary)]/55 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-lg font-extrabold text-[var(--text)]">{city.city}</h3>
+                        {daytime ? (
+                          <Sun className="h-4 w-4 text-[var(--warning)]" aria-label="Daytime" />
+                        ) : (
+                          <Moon className="h-4 w-4 text-[var(--primary)]" aria-label="Nighttime" />
+                        )}
+                      </div>
+                      <p className="text-xs font-medium text-[var(--text-muted)] mt-0.5">
+                        {city.country} · {city.isIndia ? 'IST (UTC+05:30)' : city.region}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onRemoveCity(city.id)}
+                      aria-label={`Remove ${city.city}`}
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <div>
+                    <div className="text-[1.85rem] font-extrabold tabular-nums tracking-tight text-[var(--text)]">
+                      {cityTime}
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-xs">
+                      <span className="text-[var(--text-muted)]">{cityDate}</span>
+                      <span className="font-bold text-[var(--primary)] tabular-nums">{delta}</span>
+                    </div>
+                  </div>
+                </motion.article>
+              );
+            })}
+          </AnimatePresence>
+        </motion.div>
+      )}
+    </div>
+  );
+}

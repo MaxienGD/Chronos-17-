@@ -1,0 +1,333 @@
+import { useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { IconColorMode, TabId } from '../types/clock';
+
+interface FloatingNavProps {
+  activeTab: TabId;
+  iconColorMode: IconColorMode;
+  alarmsEnabledCount: number;
+  alarmRinging: boolean;
+  timerLiveLabel: string | null;
+  timerAlarmActive: boolean;
+  stopwatchLiveLabel: string | null;
+  onSelectTab: (tab: TabId, viaScrub?: boolean) => void;
+}
+
+const TABS: { id: TabId; label: string; shortcut: string }[] = [
+  { id: 'local', label: 'Local', shortcut: '1' },
+  { id: 'alarms', label: 'Alarms', shortcut: '2' },
+  { id: 'timer', label: 'Timer', shortcut: '3' },
+  { id: 'stopwatch', label: 'Stopwatch', shortcut: '4' },
+  { id: 'more', label: 'More', shortcut: '5' },
+];
+
+function getIconStrokeColor(
+  tabId: TabId,
+  isActive: boolean,
+  mode: IconColorMode
+): string {
+  if (mode === 'monochrome') {
+    return isActive ? 'var(--text)' : 'var(--text-muted)';
+  }
+  if (mode === 'pastel') {
+    const pastelMap: Record<TabId, string> = {
+      local: 'var(--primary)',
+      alarms: 'var(--danger)',
+      timer: 'var(--tertiary)',
+      stopwatch: 'var(--success)',
+      more: 'var(--secondary)',
+    };
+    return pastelMap[tabId];
+  }
+  // Google Classic
+  const googleMap: Record<TabId, string> = {
+    local: '#4285f4',
+    alarms: '#ea4335',
+    timer: '#f9ab00',
+    stopwatch: '#34a853',
+    more: '#a142f4',
+  };
+  return googleMap[tabId];
+}
+
+function AnimatedTabIcon({
+  tabId,
+  isActive,
+  color,
+}: {
+  tabId: TabId;
+  isActive: boolean;
+  color: string;
+}) {
+  if (tabId === 'local') {
+    return (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        className={isActive ? 'nav-icon-globe-active' : ''}
+        style={{ color }}
+      >
+        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
+        <ellipse cx="12" cy="12" rx="4.2" ry="9" stroke="currentColor" strokeWidth="1.75" />
+        <path d="M3.5 9.5H20.5M3.5 14.5H20.5" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (tabId === 'alarms') {
+    return (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        className={isActive ? 'nav-icon-bell-active' : ''}
+        style={{ color }}
+      >
+        <path
+          d="M6.5 10.5a5.5 5.5 0 0 1 11 0c0 4.5 1.8 6 2.5 6.8H4c.7-.8 2.5-2.3 2.5-6.8Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path d="M10 19.5a2 2 0 0 0 4 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <path d="M12 3v1.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (tabId === 'timer') {
+    return (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        style={{ color }}
+      >
+        <path d="M9.5 3H14.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="12" cy="12.5" r="8" stroke="currentColor" strokeWidth="2" />
+        <g className={isActive ? 'nav-icon-timer-hand-active' : ''} style={{ transformOrigin: '12px 12.5px' }}>
+          <line
+            x1="12"
+            y1="12.5"
+            x2="12"
+            y2="7.5"
+            stroke="currentColor"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+        </g>
+        <circle cx="12" cy="12.5" r="1.35" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  if (tabId === 'stopwatch') {
+    return (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        style={{ color }}
+      >
+        <path d="M10 2.5H14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <path d="M18.2 6.8L19.6 5.4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="12" cy="13" r="8" stroke="currentColor" strokeWidth="2" />
+        <g className={isActive ? 'nav-icon-hand-active' : ''}>
+          <line
+            x1="12"
+            y1="13"
+            x2="15.8"
+            y2="9.2"
+            stroke="currentColor"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+        </g>
+        <circle cx="12" cy="13" r="1.35" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  // More (3 animated dots)
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ color }}>
+      <circle
+        cx="6"
+        cy="12"
+        r="2"
+        fill="currentColor"
+        className={isActive ? 'nav-dot-1' : ''}
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r="2"
+        fill="currentColor"
+        className={isActive ? 'nav-dot-2' : ''}
+      />
+      <circle
+        cx="18"
+        cy="12"
+        r="2"
+        fill="currentColor"
+        className={isActive ? 'nav-dot-3' : ''}
+      />
+    </svg>
+  );
+}
+
+export function FloatingNav({
+  activeTab,
+  iconColorMode,
+  alarmsEnabledCount,
+  alarmRinging,
+  timerLiveLabel,
+  timerAlarmActive,
+  stopwatchLiveLabel,
+  onSelectTab,
+}: FloatingNavProps) {
+  const navRef = useRef<HTMLElement | null>(null);
+  const scrubbingRef = useRef<boolean>(false);
+  const lastScrubTabRef = useRef<TabId>(activeTab);
+  const [isScrubbing, setIsScrubbing] = useState<boolean>(false);
+
+  const resolveTabFromClientX = (clientX: number): TabId => {
+    const el = navRef.current;
+    if (!el) return activeTab;
+    const rect = el.getBoundingClientRect();
+    const ratio = (clientX - rect.left) / Math.max(1, rect.width);
+    const clampedIndex = Math.max(0, Math.min(TABS.length - 1, Math.floor(ratio * TABS.length)));
+    return TABS[clampedIndex].id;
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    scrubbingRef.current = true;
+    setIsScrubbing(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const targetTab = resolveTabFromClientX(e.clientX);
+    lastScrubTabRef.current = targetTab;
+    if (targetTab !== activeTab) {
+      onSelectTab(targetTab, true);
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (!scrubbingRef.current) return;
+    const targetTab = resolveTabFromClientX(e.clientX);
+    if (targetTab !== lastScrubTabRef.current) {
+      lastScrubTabRef.current = targetTab;
+      onSelectTab(targetTab, true);
+    }
+  };
+
+  const endScrub = (e: React.PointerEvent<HTMLElement>) => {
+    if (!scrubbingRef.current) return;
+    scrubbingRef.current = false;
+    setIsScrubbing(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  return (
+    <div className="pointer-events-none fixed bottom-4 sm:bottom-5 inset-x-0 z-50 flex justify-center px-2.5 sm:px-3">
+      <nav
+        ref={navRef}
+        role="tablist"
+        aria-label="Primary navigation"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endScrub}
+        onPointerCancel={endScrub}
+        className={`pointer-events-auto touch-none select-none grid grid-cols-5 items-center w-full max-w-[468px] rounded-full p-1.5 backdrop-blur-xl transition-transform duration-150 ${
+          isScrubbing ? 'scale-[1.02]' : ''
+        }`}
+        style={{
+          background: 'var(--nav-glass)',
+          border: '1px solid var(--nav-border)',
+          boxShadow: 'var(--nav-shadow)',
+        }}
+      >
+        {TABS.map((tab) => {
+          const isActive = activeTab === tab.id;
+          const iconColor = getIconStrokeColor(tab.id, isActive, iconColorMode);
+          const badge =
+            tab.id === 'alarms'
+              ? alarmRinging
+                ? 'Ring'
+                : alarmsEnabledCount > 0
+                  ? String(alarmsEnabledCount)
+                  : null
+              : tab.id === 'timer'
+                ? timerLiveLabel
+                : tab.id === 'stopwatch'
+                  ? stopwatchLiveLabel
+                  : null;
+
+          const isAlertBadge =
+            (tab.id === 'timer' && timerAlarmActive) ||
+            (tab.id === 'alarms' && alarmRinging);
+
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-label={`${tab.label} (Shortcut ${tab.shortcut})`}
+              onClick={(e) => {
+                if (e.detail === 0 || tab.id !== activeTab) {
+                  onSelectTab(tab.id, false);
+                }
+              }}
+              className="relative min-h-[50px] rounded-full flex flex-col items-center justify-center gap-0.5 px-1 cursor-pointer transition-colors"
+            >
+              {isActive && (
+                <motion.span
+                  layoutId="bottomFloatingPillIndicator"
+                  transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                  className="absolute inset-0 rounded-full bg-[var(--primary-container)]"
+                />
+              )}
+
+              <span className="relative z-10 flex items-center justify-center">
+                <AnimatedTabIcon tabId={tab.id} isActive={isActive} color={iconColor} />
+                {badge && (
+                  <span
+                    className={`ml-1 font-mono-tabular text-[10px] font-bold leading-none ${
+                      isAlertBadge
+                        ? 'text-[var(--danger)]'
+                        : isActive
+                          ? 'text-[var(--on-primary-container)]'
+                          : 'text-[var(--primary)]'
+                    }`}
+                  >
+                    {badge}
+                  </span>
+                )}
+              </span>
+
+              <span
+                className={`relative z-10 text-[10px] sm:text-[11px] font-bold tracking-tight whitespace-nowrap shrink-0 leading-none ${
+                  isActive ? 'text-[var(--on-primary-container)]' : 'text-[var(--text-muted)]'
+                }`}
+              >
+                {tab.label}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

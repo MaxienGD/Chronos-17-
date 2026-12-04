@@ -1,0 +1,56 @@
+export type ThemeId = 'lilac' | 'coral' | 'mint' | 'periwinkle';
+
+export type AppearanceMode = 'dark' | 'light' | 'system';
+
+export type IconColorMode = 'google' | 'pastel' | 'monochrome';
+
+export type AlertSoundId = 'soft-chime' | 'digital-beep' | 'zen-bell' | 'gentle-marimba';
+
+export type TabId = 'local' | 'alarms' | 'timer' | 'stopwatch' | 'more';
+
+export type WorldRegion =
+  | 'All'
+  | 'India & South Asia'
+  | 'Americas'
+  | 'Europe'
+  | 'Asia-Pacific'
+  | 'Middle East';
+
+export interface WorldCity {
+  id: string;
+  city: string;
+  country: string;
+  timezone: string;
+  region: Exclude<WorldRegion, 'All'>;
+  isIndia?: boolean;
+}
+
+export interface AlarmItem {
+  id: string;
+  time: string; // HH:MM (24-hour)
+  label: string;
+  repeatDays: number[]; // 0 (Sun) - 6 (Sat); empty = one-time
+  enabled: boolean;
+  snoozedUntil?: number | null;
+}
+
+export interface LapRecord {
+  id: string;
+  lapNumber: number;
+  lapMs: number;
+  totalMs: number;
+}
+
+export interface ThemeOption {
+  id: ThemeId;
+  label: string;
+  swatchHex: string;
+  lightSwatchHex: string;
+  ringHex: string;
+}
+
+export interface AlertSoundOption {
+  id: AlertSoundId;
+  label: string;
+  description: string;
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Chronos 17 — Material 3 Expressive Clock",
+  "description": "A Material 3 Expressive clock suite featuring a live Local Time studio, animated circular Timer, World Clock, precision Stopwatch, and saved Timer Templates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
