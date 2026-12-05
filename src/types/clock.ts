@@ -15,6 +15,23 @@ export type ClockFaceStyle =
 
 export type TabId = 'local' | 'alarms' | 'timer' | 'stopwatch' | 'weather' | 'more';
 
+export type TempUnit = 'C' | 'F' | 'K';
+
+export type BackgroundId =
+  | 'studio'
+  | 'frosted-aura'
+  | 'botanical-sage'
+  | 'clay-silk'
+  | 'twilight-bloom'
+  | 'solstice-dune'
+  | 'pebble-contours';
+
+export interface BackgroundOption {
+  id: BackgroundId;
+  label: string;
+  description: string;
+}
+
 export type WorldRegion =
   | 'All'
   | 'India & South Asia'

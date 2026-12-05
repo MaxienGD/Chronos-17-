@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
   AVAILABLE_WORLD_CITIES,
+  BACKGROUND_OPTIONS,
   DEFAULT_WORLD_CITY_IDS,
   THEME_OPTIONS,
 } from './data/presets';
@@ -9,14 +10,17 @@ import {
   AlarmItem,
   AlertSoundId,
   AppearanceMode,
+  BackgroundId,
   ClockFaceStyle,
   IconColorMode,
   LapRecord,
   TabId,
+  TempUnit,
   ThemeId,
 } from './types/clock';
 import { triggerHaptic } from './utils/haptics';
 import { ALERT_SOUND_OPTIONS, playChime, playSoftTap } from './utils/sound';
+import { AmbientBackground } from './components/AmbientBackground';
 import { FloatingNav } from './components/FloatingNav';
 import { LocalTimeView } from './components/LocalTimeView';
 import { AlarmRingingBanner, AlarmsView } from './components/AlarmsView';
@@ -36,6 +40,8 @@ const STORAGE_KEYS = {
   use24h: 'chronos17_use24h',
   showSec: 'chronos17_show_sec',
   clockFace: 'chronos17_clock_face',
+  tempUnit: 'chronos17_weather_unit',
+  background: 'chronos17_background',
   defaultsVersion: 'chronos17_defaults_v2',
 };
 
@@ -168,6 +174,24 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.showSec, String(showSeconds));
   }, [showSeconds]);
+
+  const [tempUnit, setTempUnit] = useState<TempUnit>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.tempUnit);
+    return saved === 'F' || saved === 'K' ? saved : 'C';
+  });
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.tempUnit, tempUnit);
+  }, [tempUnit]);
+
+  const [backgroundId, setBackgroundId] = useState<BackgroundId>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.background) as BackgroundId | null;
+    return saved && BACKGROUND_OPTIONS.some((b) => b.id === saved) ? saved : 'studio';
+  });
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.background, backgroundId);
+  }, [backgroundId]);
 
   const [clockFaceStyle, setClockFaceStyle] = useState<ClockFaceStyle>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.clockFace);
@@ -339,10 +363,15 @@ export default function App() {
     return () => stopAlarmRingLoop();
   }, [alertSound, ringingAlarmId, stopAlarmRingLoop]);
 
+  const [minuteTick, setMinuteTick] = useState<number>(() => Math.floor(Date.now() / 60000));
+
   useEffect(() => {
     const checkAlarms = () => {
       const now = new Date();
       const nowMs = Date.now();
+      const currentMin = Math.floor(nowMs / 60000);
+      setMinuteTick((prev) => (prev === currentMin ? prev : currentMin));
+
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
       const hhmm = `${hh}:${mm}`;
@@ -412,10 +441,64 @@ export default function App() {
     playSoftTap();
   }, [ringingAlarmId, stopAlarmRingLoop]);
 
-  const nextEnabledAlarm = useMemo(
-    () => alarms.find((a) => a.enabled) ?? null,
-    [alarms]
-  );
+  const nextEnabledAlarm = useMemo(() => {
+    const enabled = alarms.filter((a) => a.enabled);
+    if (enabled.length === 0) return null;
+
+    const nowMs = Date.now();
+    const nowDate = new Date(nowMs);
+    let soonestAlarm: AlarmItem | null = null;
+    let soonestMs = Number.POSITIVE_INFINITY;
+
+    for (const alarm of enabled) {
+      let nextMs = Number.POSITIVE_INFINITY;
+      if (alarm.snoozedUntil && alarm.snoozedUntil > nowMs) {
+        nextMs = alarm.snoozedUntil;
+      } else {
+        const [hStr, mStr] = alarm.time.split(':');
+        const h = parseInt(hStr || '0', 10);
+        const m = parseInt(mStr || '0', 10);
+
+        if (alarm.repeatDays.length === 0) {
+          const candidate = new Date(nowDate);
+          candidate.setHours(h, m, 0, 0);
+          if (candidate.getTime() <= nowMs) {
+            candidate.setDate(candidate.getDate() + 1);
+          }
+          nextMs = candidate.getTime();
+        } else {
+          for (let offset = 0; offset <= 7; offset++) {
+            const candidate = new Date(nowDate);
+            candidate.setDate(candidate.getDate() + offset);
+            candidate.setHours(h, m, 0, 0);
+            if (
+              alarm.repeatDays.includes(candidate.getDay()) &&
+              candidate.getTime() > nowMs
+            ) {
+              nextMs = candidate.getTime();
+              break;
+            }
+          }
+        }
+      }
+
+      if (nextMs < soonestMs) {
+        soonestMs = nextMs;
+        soonestAlarm = alarm;
+      }
+    }
+
+    return soonestAlarm ?? enabled[0];
+  }, [alarms, minuteTick]);
+
+  const handleAddQuickAlarm = useCallback((alarm: Omit<AlarmItem, 'id'>) => {
+    setAlarms((prev) => [
+      { ...alarm, id: `alarm-${Date.now()}` },
+      ...prev,
+    ]);
+    playSoftTap();
+    triggerHaptic([14, 45, 22]);
+  }, []);
 
   const alarmsEnabledCount = useMemo(
     () => alarms.filter((a) => a.enabled).length,
@@ -741,7 +824,9 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+      <div className="relative min-h-screen text-[var(--text)]">
+        <AmbientBackground backgroundId={backgroundId} resolvedTheme={resolvedTheme} />
+
         {/* Global Ringing Alarm Banner (Visible over all tabs & Bedside mode) */}
         <AnimatePresence>
           {ringingAlarm && (
@@ -761,12 +846,13 @@ export default function App() {
               use24Hour={use24Hour}
               showSeconds={showSeconds}
               nextEnabledAlarm={nextEnabledAlarm}
+              onAddQuickAlarm={handleAddQuickAlarm}
               onExit={exitBedsideMode}
             />
           )}
         </AnimatePresence>
 
-        <main className="mx-auto w-full max-w-5xl px-4 sm:px-8 pt-4 sm:pt-8 pb-28">
+        <main className="relative z-10 mx-auto w-full max-w-5xl px-4 sm:px-8 pt-4 sm:pt-8 pb-28">
           <AnimatePresence mode="wait">
             {activeTab === 'local' && (
               <motion.div
@@ -911,7 +997,10 @@ export default function App() {
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
               >
-                <WeatherView use24Hour={use24Hour} />
+                <WeatherView
+                  use24Hour={use24Hour}
+                  unit={tempUnit}
+                />
               </motion.div>
             )}
 
@@ -927,12 +1016,19 @@ export default function App() {
                   appearanceMode={appearanceMode}
                   resolvedTheme={resolvedTheme}
                   themeSeed={themeSeed}
+                  backgroundId={backgroundId}
                   iconColorMode={iconColorMode}
                   alertSound={alertSound}
                   clockFaceStyle={clockFaceStyle}
                   use24Hour={use24Hour}
+                  tempUnit={tempUnit}
                   onChangeAppearance={setAppearanceMode}
                   onChangeThemeSeed={setThemeSeed}
+                  onChangeBackground={(nextBg) => {
+                    setBackgroundId(nextBg);
+                    playSoftTap();
+                    triggerHaptic(10);
+                  }}
                   onChangeIconColorMode={setIconColorMode}
                   onChangeAlertSound={setAlertSound}
                   onChangeClockFaceStyle={(style) => {
@@ -942,6 +1038,11 @@ export default function App() {
                   }}
                   onChangeUse24Hour={(use24) => {
                     setUse24Hour(use24);
+                    playSoftTap();
+                    triggerHaptic(10);
+                  }}
+                  onChangeTempUnit={(nextUnit) => {
+                    setTempUnit(nextUnit);
                     playSoftTap();
                     triggerHaptic(10);
                   }}

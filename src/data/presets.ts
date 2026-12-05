@@ -1,4 +1,42 @@
-import { ThemeOption, WorldCity, WorldRegion } from '../types/clock';
+import { BackgroundOption, ThemeOption, WorldCity, WorldRegion } from '../types/clock';
+
+export const BACKGROUND_OPTIONS: BackgroundOption[] = [
+  {
+    id: 'studio',
+    label: 'Tonal Matte',
+    description: 'Clean neutral studio surface with quiet edge depth',
+  },
+  {
+    id: 'frosted-aura',
+    label: 'Frosted Aura',
+    description: 'Layered glacial mist and soft translucent diffusion',
+  },
+  {
+    id: 'botanical-sage',
+    label: 'Botanical Sage',
+    description: 'Calm eucalyptus wash with organic petal contours',
+  },
+  {
+    id: 'clay-silk',
+    label: 'Terracotta Silk',
+    description: 'Warm sandstone, muted clay, and sweeping ribbons',
+  },
+  {
+    id: 'twilight-bloom',
+    label: 'Twilight Bloom',
+    description: 'Dusk indigo, periwinkle haze, and soft violet depth',
+  },
+  {
+    id: 'solstice-dune',
+    label: 'Solstice Dune',
+    description: 'Golden-hour amber horizon over warm stone',
+  },
+  {
+    id: 'pebble-contours',
+    label: 'Pebble Contours',
+    description: 'Fine topographic rings over mineral mist',
+  },
+];
 
 export const THEME_OPTIONS: ThemeOption[] = [
   {

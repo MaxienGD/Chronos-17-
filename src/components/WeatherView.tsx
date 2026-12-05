@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Cloud,
   Compass,
+  Droplets,
   Eye,
   Gauge,
   LocateFixed,
@@ -13,18 +14,20 @@ import {
   Sunrise,
   Sunset,
   Thermometer,
+  Wind,
 } from 'lucide-react';
 import { AVAILABLE_WORLD_CITIES } from '../data/presets';
+import { TempUnit } from '../types/clock';
 import { triggerHaptic } from '../utils/haptics';
 import { triggerInkRipple } from '../utils/ripple';
 import { playSoftTap } from '../utils/sound';
 
 interface WeatherViewProps {
   use24Hour: boolean;
+  unit: TempUnit;
 }
 
 type WeatherTab = 'temperature' | 'wind';
-type TempUnit = 'C' | 'F';
 
 interface WeatherLocation {
   id: string;
@@ -159,7 +162,15 @@ function toDisplayTemp(tempC: number, unit: TempUnit): number {
   if (unit === 'F') {
     return Math.round((tempC * 9) / 5 + 32);
   }
+  if (unit === 'K') {
+    return Math.round(tempC + 273.15);
+  }
   return Math.round(tempC);
+}
+
+function formatTempBadge(tempC: number, unit: TempUnit): string {
+  const val = toDisplayTemp(tempC, unit);
+  return unit === 'K' ? `${val}K` : `${val}°`;
 }
 
 function formatSlotHourLabel(hour24: number, use24Hour: boolean): string {
@@ -609,7 +620,7 @@ function TemperatureWaveChart({
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
-              {pt.temp}°
+              {slots[idx].tempC !== undefined ? (unit === 'K' ? `${pt.temp}K` : `${pt.temp}°`) : `${pt.temp}°`}
             </button>
           );
         })}
@@ -793,12 +804,8 @@ function WindVectorChart({
   );
 }
 
-export function WeatherView({ use24Hour }: WeatherViewProps) {
+export function WeatherView({ use24Hour, unit }: WeatherViewProps) {
   const [selectedLoc, setSelectedLoc] = useState<WeatherLocation>(DEFAULT_LOCATION);
-  const [unit, setUnit] = useState<TempUnit>(() => {
-    const saved = localStorage.getItem('chronos17_weather_unit');
-    return saved === 'F' ? 'F' : 'C';
-  });
   const [activeTab, setActiveTab] = useState<WeatherTab>('temperature');
   const [selectedDayIdx, setSelectedDayIdx] = useState<number>(0);
   const [activeSlotIdx, setActiveSlotIdx] = useState<number | null>(null);
@@ -812,10 +819,6 @@ export function WeatherView({ use24Hour }: WeatherViewProps) {
   const [searchResults, setSearchResults] = useState<GeoResult[]>([]);
   const [isSearching, setIsSearching] = useState<boolean>(false);
   const [now, setNow] = useState<Date>(() => new Date());
-
-  useEffect(() => {
-    localStorage.setItem('chronos17_weather_unit', unit);
-  }, [unit]);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30000);
@@ -1247,52 +1250,30 @@ export function WeatherView({ use24Hour }: WeatherViewProps) {
         )}
 
         {/* Weather Hero */}
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="flex flex-wrap items-center gap-4 sm:gap-5">
+        <div className="flex flex-wrap items-start justify-between gap-6">
+          <div className="flex items-start gap-4 sm:gap-5">
             <CelestialIcon isDay={heroIsDay} hour24={heroHour24} weatherCode={heroCode} size={72} />
 
-            <div className="flex items-start gap-2">
+            <div className="flex flex-col gap-2">
               <span className="text-[3.25rem] sm:text-[3.85rem] font-extrabold tracking-tight leading-none tabular-nums text-[var(--text)]">
-                {toDisplayTemp(heroTempC, unit)}
+                {unit === 'K' ? `${toDisplayTemp(heroTempC, unit)} K` : `${toDisplayTemp(heroTempC, unit)}°`}
               </span>
 
-              <div className="flex items-center gap-1 pt-1 text-sm font-bold">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    triggerInkRipple(e, 'surface');
-                    setUnit('C');
-                    playSoftTap();
-                  }}
-                  className={`relative overflow-hidden rounded-md px-1.5 py-0.5 cursor-pointer transition-colors ${
-                    unit === 'C' ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                  }`}
-                >
-                  °C
-                </button>
-                <span className="text-[var(--outline)]" aria-hidden="true">|</span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    triggerInkRipple(e, 'surface');
-                    setUnit('F');
-                    playSoftTap();
-                  }}
-                  className={`relative overflow-hidden rounded-md px-1.5 py-0.5 cursor-pointer transition-colors ${
-                    unit === 'F' ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                  }`}
-                >
-                  °F
-                </button>
+              {/* Below Main Temperature: Humidity, Wind Speed & Feels Like */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm font-semibold text-[var(--text-muted)] tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <Droplets className="h-3.5 w-3.5 text-[#38bdf8]" aria-hidden="true" />
+                  <span>Humidity: {weather.current.humidity}%</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Wind className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
+                  <span>Wind: {Math.round(heroWindKmh)} km/h</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Thermometer className="h-3.5 w-3.5 text-[#f59e0b]" aria-hidden="true" />
+                  <span>Feels like: {formatTempBadge(weather.current.feelsLikeC, unit)}</span>
+                </span>
               </div>
-            </div>
-
-            <div className="flex flex-col gap-0.5 text-xs sm:text-sm font-medium text-[var(--text-muted)] pl-1">
-              <span className="tabular-nums">
-                Feels like: {toDisplayTemp(weather.current.feelsLikeC, unit)}°
-              </span>
-              <span className="tabular-nums">Humidity: {weather.current.humidity}%</span>
-              <span className="tabular-nums">Wind: {Math.round(heroWindKmh)} km/h</span>
             </div>
           </div>
 
@@ -1436,8 +1417,8 @@ export function WeatherView({ use24Hour }: WeatherViewProps) {
                 />
 
                 <div className="flex items-center gap-1.5 text-xs font-bold tabular-nums">
-                  <span className="text-[var(--text)]">{toDisplayTemp(day.maxC, unit)}°</span>
-                  <span className="text-[var(--text-muted)]">{toDisplayTemp(day.minC, unit)}°</span>
+                  <span className="text-[var(--text)]">{formatTempBadge(day.maxC, unit)}</span>
+                  <span className="text-[var(--text-muted)]">{formatTempBadge(day.minC, unit)}</span>
                 </div>
               </button>
             );
@@ -1529,7 +1510,7 @@ export function WeatherView({ use24Hour }: WeatherViewProps) {
                 <span>Day Range</span>
               </div>
               <div className="text-base font-extrabold tabular-nums text-[var(--text)]">
-                {toDisplayTemp(activeDay?.maxC ?? 32, unit)}° / {toDisplayTemp(activeDay?.minC ?? 24, unit)}°
+                {formatTempBadge(activeDay?.maxC ?? 32, unit)} / {formatTempBadge(activeDay?.minC ?? 24, unit)}
               </div>
               <div className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                 Cloud cover {weather.current.cloudCover}%
