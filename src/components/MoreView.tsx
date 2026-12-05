@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import {
   Check,
+  Clock,
   Keyboard,
   Monitor,
   Moon,
@@ -13,6 +14,7 @@ import { THEME_OPTIONS } from '../data/presets';
 import {
   AlertSoundId,
   AppearanceMode,
+  ClockFaceStyle,
   IconColorMode,
   ThemeId,
 } from '../types/clock';
@@ -24,11 +26,37 @@ interface MoreViewProps {
   themeSeed: ThemeId;
   iconColorMode: IconColorMode;
   alertSound: AlertSoundId;
+  clockFaceStyle: ClockFaceStyle;
+  use24Hour: boolean;
   onChangeAppearance: (mode: AppearanceMode) => void;
   onChangeThemeSeed: (seed: ThemeId) => void;
   onChangeIconColorMode: (mode: IconColorMode) => void;
   onChangeAlertSound: (sound: AlertSoundId) => void;
+  onChangeClockFaceStyle: (style: ClockFaceStyle) => void;
+  onChangeUse24Hour: (use24: boolean) => void;
 }
+
+const CLOCK_FACE_OPTIONS: {
+  id: ClockFaceStyle;
+  label: string;
+  description: string;
+}[] = [
+  {
+    id: 'analog',
+    label: 'Analog',
+    description: 'Scalloped Material 3 dial with animated sweep or spring hands',
+  },
+  {
+    id: 'split-flap',
+    label: 'Station Board',
+    description: 'Mechanical UK transport split-flap departure grid display',
+  },
+  {
+    id: 'digital',
+    label: 'Digital',
+    description: 'Classic 7-segment LCD wristwatch display with backlight',
+  },
+];
 
 const APPEARANCE_OPTIONS: { id: AppearanceMode; label: string; icon: typeof Moon }[] = [
   { id: 'dark', label: 'Dark', icon: Moon },
@@ -78,13 +106,106 @@ export function MoreView({
   themeSeed,
   iconColorMode,
   alertSound,
+  clockFaceStyle,
+  use24Hour,
   onChangeAppearance,
   onChangeThemeSeed,
   onChangeIconColorMode,
   onChangeAlertSound,
+  onChangeClockFaceStyle,
+  onChangeUse24Hour,
 }: MoreViewProps) {
   return (
     <div className="space-y-6">
+      {/* Local Clock Face Style */}
+      <motion.section
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 26 }}
+        className="rounded-[26px] border border-[var(--outline)]/50 bg-[var(--surface-1)]/85 p-5 sm:p-7 space-y-4"
+      >
+        <div className="flex items-center gap-2">
+          <Clock className="h-4 w-4 text-[var(--primary)]" />
+          <div>
+            <h2 className="text-base font-bold text-[var(--text)]">Local Clock Style</h2>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Choose how time is displayed on the Local Clock screen
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3" role="group" aria-label="Local clock style">
+          {CLOCK_FACE_OPTIONS.map((opt) => {
+            const active = clockFaceStyle === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChangeClockFaceStyle(opt.id)}
+                className={`min-h-[76px] rounded-[20px] border p-4 flex flex-col justify-between gap-2 text-left transition-all cursor-pointer ${
+                  active
+                    ? 'border-[var(--primary)] bg-[var(--primary-container)]/45 text-[var(--text)]'
+                    : 'border-[var(--outline)]/50 bg-[var(--surface-2)]/75 text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--primary)]/50'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 w-full">
+                  <span className="text-sm font-bold text-[var(--text)]">{opt.label}</span>
+                  {active && <Check className="h-4 w-4 shrink-0 text-[var(--primary)]" />}
+                </div>
+                <p className="text-xs text-[var(--text-muted)] leading-snug">{opt.description}</p>
+              </button>
+            );
+          })}
+        </div>
+      </motion.section>
+
+      {/* Time Format (12h / 24h) */}
+      <motion.section
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.02, type: 'spring', stiffness: 300, damping: 26 }}
+        className="rounded-[26px] border border-[var(--outline)]/50 bg-[var(--surface-1)]/85 p-5 sm:p-7 space-y-4"
+      >
+        <div>
+          <h2 className="text-base font-bold text-[var(--text)]">Time Format</h2>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            Switch between 12-hour (AM / PM) and 24-hour clock format across all views
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Time format 12 or 24 hour">
+          {[
+            { value: false, label: '12-Hour (AM / PM)' },
+            { value: true, label: '24-Hour' },
+          ].map((opt) => {
+            const active = use24Hour === opt.value;
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChangeUse24Hour(opt.value)}
+                className={`relative min-h-[48px] rounded-[16px] px-4 inline-flex items-center justify-center text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  active
+                    ? 'text-[var(--on-primary-container)]'
+                    : 'bg-[var(--surface-2)]/85 text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--outline)]/50'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="timeFormatPill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 rounded-[16px] bg-[var(--primary-container)]"
+                  />
+                )}
+                <span className="relative z-10">{opt.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </motion.section>
+
       {/* Timer & Alarm Sound Picker */}
       <motion.section
         initial={{ opacity: 0, y: 14 }}

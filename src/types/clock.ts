@@ -4,7 +4,9 @@ export type AppearanceMode = 'dark' | 'light' | 'system';
 
 export type IconColorMode = 'google' | 'pastel' | 'monochrome';
 
-export type AlertSoundId = 'soft-chime' | 'digital-beep' | 'zen-bell' | 'gentle-marimba';
+export type AlertSoundId = 'soft-chime' | 'zen-bell' | 'digital-pulse' | 'gentle-marimba';
+
+export type ClockFaceStyle = 'analog' | 'split-flap' | 'digital';
 
 export type TabId = 'local' | 'alarms' | 'timer' | 'stopwatch' | 'more';
 

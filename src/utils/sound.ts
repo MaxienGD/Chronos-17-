@@ -4,17 +4,17 @@ export const ALERT_SOUND_OPTIONS: AlertSoundOption[] = [
   {
     id: 'soft-chime',
     label: 'Soft Chime',
-    description: 'Warm ascending harmonic arpeggio',
-  },
-  {
-    id: 'digital-beep',
-    label: 'Digital Beep',
-    description: 'Crisp quartz wristwatch triple pulse',
+    description: 'Warm ascending harmonic arpeggio with gentle shimmer',
   },
   {
     id: 'zen-bell',
     label: 'Zen Bell',
-    description: 'Resonant singing bowl with gentle overtones',
+    description: 'Deep resonant singing bowl with serene overtones',
+  },
+  {
+    id: 'digital-pulse',
+    label: 'Digital Pulse',
+    description: 'Crisp double-modulated electronic pulse alert',
   },
   {
     id: 'gentle-marimba',
@@ -35,43 +35,47 @@ function getAudioContext(): AudioContext | null {
       audioCtx = new AudioContextClass();
     }
   }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
-  }
   return audioCtx;
 }
 
-export function playAlertSound(soundId: AlertSoundId = 'soft-chime'): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
+function scheduleTone(ctx: AudioContext, soundId: AlertSoundId): void {
   const now = ctx.currentTime;
 
-  if (soundId === 'digital-beep') {
-    const offsets = [0, 0.16, 0.32];
-    offsets.forEach((offset) => {
+  if (soundId === 'digital-pulse') {
+    const offsets = [0, 0.14, 0.28, 0.52];
+    offsets.forEach((offset, idx) => {
       const osc = ctx.createOscillator();
+      const subOsc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(1760, now + offset);
+      const t = now + offset;
 
-      gain.gain.setValueAtTime(0.0001, now + offset);
-      gain.gain.exponentialRampToValueAtTime(0.055, now + offset + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.1);
+      osc.type = 'triangle';
+      subOsc.type = 'sine';
+      const baseFreq = idx === 3 ? 1318.5 : 987.77; // B5 -> E6 accent
+      osc.frequency.setValueAtTime(baseFreq, t);
+      subOsc.frequency.setValueAtTime(baseFreq * 2, t);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.11, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
 
       osc.connect(gain);
+      subOsc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.11);
+      osc.start(t);
+      subOsc.start(t);
+      osc.stop(t + 0.12);
+      subOsc.stop(t + 0.12);
     });
     return;
   }
 
   if (soundId === 'zen-bell') {
     const partials = [
-      { freq: 432, amp: 0.14, decay: 1.65 },
-      { freq: 864, amp: 0.06, decay: 1.1 },
-      { freq: 1296, amp: 0.025, decay: 0.8 },
+      { freq: 432, amp: 0.16, decay: 1.85 },
+      { freq: 864, amp: 0.065, decay: 1.2 },
+      { freq: 1296, amp: 0.028, decay: 0.85 },
+      { freq: 216, amp: 0.07, decay: 1.75 },
     ];
     partials.forEach((p) => {
       const osc = ctx.createOscillator();
@@ -102,60 +106,94 @@ export function playAlertSound(soundId: AlertSoundId = 'soft-chime'): void {
 
       gain.gain.setValueAtTime(0.0001, t);
       gain.gain.exponentialRampToValueAtTime(0.14, t + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(t);
-      osc.stop(t + 0.36);
+      osc.stop(t + 0.38);
     });
     return;
   }
 
-  // Default: soft-chime
-  const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+  // Default: soft-chime (C5, E5, G5, B5, C6 warm chime)
+  const notes = [523.25, 659.25, 783.99, 1046.5];
   notes.forEach((freq, idx) => {
-    const t = now + idx * 0.085;
+    const t = now + idx * 0.09;
     const osc = ctx.createOscillator();
+    const overtone = ctx.createOscillator();
     const gain = ctx.createGain();
 
     osc.type = 'sine';
+    overtone.type = 'sine';
     osc.frequency.setValueAtTime(freq, t);
+    overtone.frequency.setValueAtTime(freq * 2, t);
 
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.12, t + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    gain.gain.exponentialRampToValueAtTime(0.13, t + 0.022);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
 
     osc.connect(gain);
+    overtone.connect(gain);
     gain.connect(ctx.destination);
 
     osc.start(t);
-    osc.stop(t + 0.6);
+    overtone.start(t);
+    osc.stop(t + 0.7);
+    overtone.stop(t + 0.7);
   });
 }
 
+export function playChime(soundId: AlertSoundId = 'soft-chime'): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  if (ctx.state === 'suspended') {
+    ctx
+      .resume()
+      .then(() => {
+        scheduleTone(ctx, soundId);
+      })
+      .catch(() => {});
+  } else {
+    scheduleTone(ctx, soundId);
+  }
+}
+
+export function playAlertSound(soundId: AlertSoundId = 'soft-chime'): void {
+  playChime(soundId);
+}
+
 export function playChimePulse(soundId: AlertSoundId = 'soft-chime'): void {
-  playAlertSound(soundId);
+  playChime(soundId);
 }
 
 export function playSoftTap(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
 
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
+  const fire = () => {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
 
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(440, now);
-  osc.frequency.exponentialRampToValueAtTime(220, now + 0.035);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(440, now);
+    osc.frequency.exponentialRampToValueAtTime(220, now + 0.035);
 
-  gain.gain.setValueAtTime(0.04, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+    gain.gain.setValueAtTime(0.04, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
 
-  osc.connect(gain);
-  gain.connect(ctx.destination);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
 
-  osc.start(now);
-  osc.stop(now + 0.045);
+    osc.start(now);
+    osc.stop(now + 0.045);
+  };
+
+  if (ctx.state === 'suspended') {
+    ctx.resume().then(fire).catch(() => {});
+  } else {
+    fire();
+  }
 }

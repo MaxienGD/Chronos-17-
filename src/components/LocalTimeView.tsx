@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { animate, motion, useMotionValue } from 'motion/react';
-import { ChevronDown, Moon, MoonStar, Sun, Sunrise, Sunset } from 'lucide-react';
+import { animate, AnimatePresence, motion, useMotionValue } from 'motion/react';
+import { ArrowDown, Moon, MoonStar, Sun, Sunrise, Sunset } from 'lucide-react';
+import { ClockFaceStyle } from '../types/clock';
+import { DigitalLcdClock } from './CasioLcdClock';
 import { RollingTime } from './RollingTime';
+import { SplitFlapBoardClock } from './SplitFlapBoardClock';
 import { WorldClockView } from './WorldClockView';
 
 interface LocalTimeViewProps {
   selectedCityIds: string[];
   use24Hour: boolean;
   showSeconds: boolean;
-  onChangeUse24Hour: (use24: boolean) => void;
+  clockFaceStyle: ClockFaceStyle;
+  hasActiveAlarm: boolean;
   onToggleShowSeconds: () => void;
   onEnterBedside: () => void;
   onAddCity: (cityId: string) => void;
@@ -64,7 +68,8 @@ export function LocalTimeView({
   selectedCityIds,
   use24Hour,
   showSeconds,
-  onChangeUse24Hour,
+  clockFaceStyle,
+  hasActiveAlarm,
   onToggleShowSeconds,
   onEnterBedside,
   onAddCity,
@@ -83,27 +88,51 @@ export function LocalTimeView({
   const regionalHubRef = useRef<HTMLDivElement | null>(null);
   const prevSecRef = useRef<number>(now.getSeconds());
   const cumulativeSecRef = useRef<number>(now.getSeconds());
-  const secondRotate = useMotionValue(
-    (now.getSeconds() + now.getMilliseconds() / 1000) * 6
-  );
+
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  const introProgress = useMotionValue(prefersReducedMotion ? 1 : 0);
+  const hourRotate = useMotionValue(0);
+  const minuteRotate = useMotionValue(0);
+  const secondRotate = useMotionValue(0);
+
+  useEffect(() => {
+    const d = new Date();
+    prevSecRef.current = d.getSeconds();
+    setNow(d);
+
+    if (clockFaceStyle !== 'analog' || prefersReducedMotion) {
+      introProgress.set(1);
+      return;
+    }
+
+    introProgress.set(0);
+    hourRotate.set(0);
+    minuteRotate.set(0);
+    secondRotate.set(0);
+
+    const introControls = animate(introProgress, 1, {
+      duration: 1.05,
+      ease: [0.22, 1.06, 0.36, 1],
+    });
+
+    return () => introControls.stop();
+  }, [clockFaceStyle, introProgress, hourRotate, minuteRotate, secondRotate, prefersReducedMotion]);
 
   useEffect(() => {
     let rafId: number;
-    let activeAnimation: ReturnType<typeof animate> | null = null;
-
-    if (!smoothSweep) {
-      activeAnimation = animate(secondRotate, cumulativeSecRef.current * 6, {
-        type: 'spring',
-        stiffness: 460,
-        damping: 24,
-        mass: 0.6,
-      });
-    }
+    let activeSecondAnim: ReturnType<typeof animate> | null = null;
+    let wasSpringReady = false;
 
     const tick = () => {
       const d = new Date();
+      const h24 = d.getHours();
+      const m = d.getMinutes();
       const s = d.getSeconds();
       const ms = d.getMilliseconds();
+      const p = introProgress.get();
 
       if (s !== prevSecRef.current) {
         const diff = (s - prevSecRef.current + 60) % 60;
@@ -111,9 +140,9 @@ export function LocalTimeView({
         prevSecRef.current = s;
         setNow(d);
 
-        if (!smoothSweep) {
-          activeAnimation?.stop();
-          activeAnimation = animate(secondRotate, cumulativeSecRef.current * 6, {
+        if (!smoothSweep && clockFaceStyle === 'analog' && p >= 0.999) {
+          activeSecondAnim?.stop();
+          activeSecondAnim = animate(secondRotate, cumulativeSecRef.current * 6, {
             type: 'spring',
             stiffness: 500,
             damping: 19,
@@ -122,8 +151,24 @@ export function LocalTimeView({
         }
       }
 
-      if (smoothSweep) {
-        secondRotate.set((cumulativeSecRef.current + ms / 1000) * 6);
+      if (clockFaceStyle === 'analog') {
+        const targetHour = ((h24 % 12) + m / 60 + s / 3600) * 30;
+        const targetMinute = (m + s / 60) * 6;
+        hourRotate.set(targetHour * p);
+        minuteRotate.set(targetMinute * p);
+
+        if (p < 0.999 || smoothSweep) {
+          wasSpringReady = false;
+          secondRotate.set((cumulativeSecRef.current + ms / 1000) * 6 * p);
+        } else if (!wasSpringReady) {
+          wasSpringReady = true;
+          activeSecondAnim = animate(secondRotate, cumulativeSecRef.current * 6, {
+            type: 'spring',
+            stiffness: 460,
+            damping: 24,
+            mass: 0.6,
+          });
+        }
       }
 
       rafId = requestAnimationFrame(tick);
@@ -132,23 +177,23 @@ export function LocalTimeView({
     rafId = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(rafId);
-      activeAnimation?.stop();
+      activeSecondAnim?.stop();
     };
-  }, [smoothSweep, secondRotate]);
+  }, [smoothSweep, introProgress, hourRotate, minuteRotate, secondRotate, clockFaceStyle]);
 
   const hours24 = now.getHours();
   const minutes = now.getMinutes();
   const seconds = now.getSeconds();
 
-  const minuteAngle = (minutes + seconds / 60) * 6;
-  const hourAngle = ((hours24 % 12) + minutes / 60 + seconds / 3600) * 30;
-
   const displayHour = use24Hour ? hours24 : hours24 % 12 || 12;
   const period = hours24 >= 12 ? 'PM' : 'AM';
   const pad = (n: number) => String(n).padStart(2, '0');
+  const hoursStr = pad(displayHour);
+  const minutesStr = pad(minutes);
+  const secondsStr = pad(seconds);
   const timeString = showSeconds
-    ? `${pad(displayHour)}:${pad(minutes)}:${pad(seconds)}`
-    : `${pad(displayHour)}:${pad(minutes)}`;
+    ? `${hoursStr}:${minutesStr}:${secondsStr}`
+    : `${hoursStr}:${minutesStr}`;
 
   const timeZoneName = useMemo(() => {
     try {
@@ -200,7 +245,7 @@ export function LocalTimeView({
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-          className="relative overflow-hidden rounded-[28px] border border-[var(--outline)]/50 bg-[var(--surface-1)]/85 p-6 sm:p-10"
+          className="relative overflow-hidden rounded-[28px] border border-[var(--outline)]/50 bg-[var(--surface-1)]/85 p-5 sm:p-9 space-y-7"
         >
           {/* Ambient radial aura */}
           <div
@@ -208,276 +253,336 @@ export function LocalTimeView({
             style={{ background: 'radial-gradient(circle, var(--primary) 0%, transparent 70%)' }}
           />
 
-          <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-[310px_1fr]">
-            {/* Left: Expressive Animated Analog Clock */}
-            <div className="flex flex-col items-center">
-              <div className="relative flex h-[260px] w-[260px] sm:h-[296px] sm:w-[296px] items-center justify-center">
-                <svg
-                  viewBox="0 0 280 280"
-                  className="h-full w-full overflow-visible"
-                  role="img"
-                  aria-label={`Analog clock showing ${timeString} ${use24Hour ? '' : period}`}
-                >
-                  {/* Outer rotating scalloped M3 bezel */}
-                  <motion.path
-                    d={scallopedPath}
-                    fill="var(--surface-2)"
-                    stroke="var(--outline)"
-                    strokeWidth="1"
-                    strokeOpacity="0.6"
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 120, repeat: Infinity, ease: 'linear' }}
-                    style={{ transformOrigin: '50% 50%', transformBox: 'fill-box' }}
-                  />
-
-                  {/* Inner dial */}
-                  <circle
-                    cx="140"
-                    cy="140"
-                    r="108"
-                    fill="var(--surface-1)"
-                    stroke="var(--outline)"
-                    strokeWidth="0.75"
-                    opacity="0.65"
-                  />
-
-                  {/* 12 Hour Markers */}
-                  {Array.from({ length: 12 }).map((_, idx) => {
-                    const angle = (idx * 30 * Math.PI) / 180;
-                    const isMajor = idx % 3 === 0;
-                    const rOuter = 99;
-                    const rInner = isMajor ? 87 : 93;
-                    const x1 = 140 + rInner * Math.sin(angle);
-                    const y1 = 140 - rInner * Math.cos(angle);
-                    const x2 = 140 + rOuter * Math.sin(angle);
-                    const y2 = 140 - rOuter * Math.cos(angle);
-                    return (
-                      <line
-                        key={idx}
-                        x1={x1}
-                        y1={y1}
-                        x2={x2}
-                        y2={y2}
-                        stroke={isMajor ? 'var(--primary)' : 'var(--text-muted)'}
-                        strokeWidth={isMajor ? 2.8 : 1.5}
-                        strokeLinecap="round"
-                        opacity={isMajor ? 0.95 : 0.4}
-                      />
-                    );
-                  })}
-
-                  {/* Hour Hand */}
-                  <g transform={`rotate(${hourAngle} 140 140)`}>
-                    <rect
-                      x="135.2"
-                      y="76"
-                      width="9.6"
-                      height="70"
-                      rx="4.8"
-                      fill="var(--text)"
-                    />
-                  </g>
-
-                  {/* Minute Hand */}
-                  <g transform={`rotate(${minuteAngle} 140 140)`}>
-                    <rect
-                      x="136.8"
-                      y="48"
-                      width="6.4"
-                      height="98"
-                      rx="3.2"
-                      fill="var(--primary)"
-                    />
-                  </g>
-                </svg>
-
-                {/* Second Hand Overlay */}
-                <motion.div
-                  style={{ rotate: secondRotate }}
-                  className="pointer-events-none absolute inset-0"
-                >
-                  <svg viewBox="0 0 280 280" className="h-full w-full overflow-visible">
-                    <line
-                      x1="140"
-                      y1="162"
-                      x2="140"
-                      y2="40"
-                      stroke="var(--tertiary)"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="140" cy="40" r="3.2" fill="var(--tertiary)" />
-                    <circle cx="140" cy="140" r="6.5" fill="var(--primary)" />
-                    <circle cx="140" cy="140" r="2.5" fill="var(--bg)" />
-                  </svg>
-                </motion.div>
-              </div>
-
-              {/* Second-hand motion toggle */}
-              <div className="mt-4 inline-flex items-center rounded-full border border-[var(--outline)]/55 bg-[var(--surface-2)]/80 p-1">
-                <button
-                  type="button"
-                  onClick={() => setSmoothSweep(true)}
-                  className={`min-h-[36px] rounded-full px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    smoothSweep
-                      ? 'bg-[var(--primary-container)] text-[var(--on-primary-container)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                  }`}
-                >
-                  Sweep
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSmoothSweep(false)}
-                  className={`min-h-[36px] rounded-full px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    !smoothSweep
-                      ? 'bg-[var(--primary-container)] text-[var(--on-primary-container)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                  }`}
-                >
-                  Spring Tick
-                </button>
-              </div>
+          {/* Top Bar inside Card: Context + Clock Face Picker + Format/Bedside */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
+              <SolarIcon className="h-4 w-4 shrink-0 text-[var(--primary)]" />
+              <span className="text-[var(--text)]">Local Time</span>
+              <span aria-hidden="true">·</span>
+              <span>{solar.label}</span>
             </div>
 
-            {/* Right: Digital Odometer & Context */}
-            <div className="flex flex-col justify-between gap-7">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
-                  <SolarIcon className="h-4 w-4 shrink-0 text-[var(--primary)]" />
-                  <span className="text-[var(--text)]">Local Time</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{solar.label}</span>
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onToggleShowSeconds}
+                className={`min-h-[42px] rounded-full border px-3 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  showSeconds
+                    ? 'border-[var(--primary)]/50 bg-[var(--primary-container)]/80 text-[var(--on-primary-container)]'
+                    : 'border-[var(--outline)]/55 bg-[var(--surface-2)]/85 text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                {showSeconds ? 'Sec On' : 'Sec Off'}
+              </button>
 
-                {/* Format & Bedside Controls */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex rounded-full border border-[var(--outline)]/55 bg-[var(--surface-2)]/80 p-1">
-                    <button
-                      type="button"
-                      onClick={() => onChangeUse24Hour(false)}
-                      className={`min-h-[34px] rounded-full px-3 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                        !use24Hour
-                          ? 'bg-[var(--primary-container)] text-[var(--on-primary-container)]'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                      }`}
+              <button
+                type="button"
+                onClick={onEnterBedside}
+                aria-label="Enter Bedside full-screen dim mode"
+                className="min-h-[42px] rounded-full border border-[var(--outline)]/55 bg-[var(--surface-2)]/85 px-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text)] hover:border-[var(--primary)]/60 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              >
+                <MoonStar className="h-3.5 w-3.5 text-[var(--primary)]" />
+                <span>Bedside</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Clock Face Body */}
+          <AnimatePresence mode="wait">
+            {clockFaceStyle === 'analog' && (
+              <motion.div
+                key="face-analog"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-[300px_1fr]"
+              >
+                {/* Left: Expressive Animated Analog Clock */}
+                <div className="flex flex-col items-center">
+                  <div className="relative flex h-[252px] w-[252px] sm:h-[288px] sm:w-[288px] items-center justify-center">
+                    <svg
+                      viewBox="0 0 280 280"
+                      className="h-full w-full overflow-visible"
+                      role="img"
+                      aria-label={`Analog clock showing ${timeString} ${use24Hour ? '' : period}`}
                     >
-                      12h
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onChangeUse24Hour(true)}
-                      className={`min-h-[34px] rounded-full px-3 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                        use24Hour
-                          ? 'bg-[var(--primary-container)] text-[var(--on-primary-container)]'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                      }`}
+                      <motion.path
+                        d={scallopedPath}
+                        fill="var(--surface-2)"
+                        stroke="var(--outline)"
+                        strokeWidth="1"
+                        strokeOpacity="0.6"
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 120, repeat: Infinity, ease: 'linear' }}
+                        style={{ transformOrigin: '50% 50%', transformBox: 'fill-box' }}
+                      />
+
+                      <circle
+                        cx="140"
+                        cy="140"
+                        r="108"
+                        fill="var(--surface-1)"
+                        stroke="var(--outline)"
+                        strokeWidth="0.75"
+                        opacity="0.65"
+                      />
+
+                      {Array.from({ length: 12 }).map((_, idx) => {
+                        const angle = (idx * 30 * Math.PI) / 180;
+                        const isMajor = idx % 3 === 0;
+                        const rOuter = 99;
+                        const rInner = isMajor ? 87 : 93;
+                        const x1 = 140 + rInner * Math.sin(angle);
+                        const y1 = 140 - rInner * Math.cos(angle);
+                        const x2 = 140 + rOuter * Math.sin(angle);
+                        const y2 = 140 - rOuter * Math.cos(angle);
+                        return (
+                          <line
+                            key={idx}
+                            x1={x1}
+                            y1={y1}
+                            x2={x2}
+                            y2={y2}
+                            stroke={isMajor ? 'var(--primary)' : 'var(--text-muted)'}
+                            strokeWidth={isMajor ? 2.8 : 1.5}
+                            strokeLinecap="round"
+                            opacity={isMajor ? 0.95 : 0.4}
+                          />
+                        );
+                      })}
+
+                    </svg>
+
+                    {/* Hour Hand Overlay */}
+                    <motion.div
+                      style={{ rotate: hourRotate }}
+                      className="pointer-events-none absolute inset-0"
                     >
-                      24h
-                    </button>
+                      <svg viewBox="0 0 280 280" className="h-full w-full overflow-visible">
+                        <rect
+                          x="135.2"
+                          y="76"
+                          width="9.6"
+                          height="70"
+                          rx="4.8"
+                          fill="var(--text)"
+                        />
+                      </svg>
+                    </motion.div>
+
+                    {/* Minute Hand Overlay */}
+                    <motion.div
+                      style={{ rotate: minuteRotate }}
+                      className="pointer-events-none absolute inset-0"
+                    >
+                      <svg viewBox="0 0 280 280" className="h-full w-full overflow-visible">
+                        <rect
+                          x="136.8"
+                          y="48"
+                          width="6.4"
+                          height="98"
+                          rx="3.2"
+                          fill="var(--primary)"
+                        />
+                      </svg>
+                    </motion.div>
+
+                    <motion.div
+                      style={{ rotate: secondRotate }}
+                      className="pointer-events-none absolute inset-0"
+                    >
+                      <svg viewBox="0 0 280 280" className="h-full w-full overflow-visible">
+                        <line
+                          x1="140"
+                          y1="162"
+                          x2="140"
+                          y2="40"
+                          stroke="var(--tertiary)"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                        />
+                        <circle cx="140" cy="40" r="3.2" fill="var(--tertiary)" />
+                        <circle cx="140" cy="140" r="6.5" fill="var(--primary)" />
+                        <circle cx="140" cy="140" r="2.5" fill="var(--bg)" />
+                      </svg>
+                    </motion.div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={onToggleShowSeconds}
-                    className={`min-h-[42px] rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                      showSeconds
-                        ? 'border-[var(--primary)]/50 bg-[var(--primary-container)]/80 text-[var(--on-primary-container)]'
-                        : 'border-[var(--outline)]/55 bg-[var(--surface-2)]/80 text-[var(--text-muted)] hover:text-[var(--text)]'
-                    }`}
-                  >
-                    {showSeconds ? 'Sec On' : 'Sec Off'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onEnterBedside}
-                    aria-label="Enter Bedside full-screen dim mode"
-                    className="min-h-[42px] rounded-full border border-[var(--outline)]/55 bg-[var(--surface-2)]/80 px-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text)] hover:border-[var(--primary)]/60 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                  >
-                    <MoonStar className="h-3.5 w-3.5 text-[var(--primary)]" />
-                    <span>Bedside</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Giant Spring Odometer Readout */}
-              <div>
-                <div className="flex items-baseline gap-3 flex-wrap">
-                  <RollingTime
-                    value={timeString}
-                    className="text-[clamp(3rem,7.5vw,4.9rem)] font-extrabold tracking-[-0.04em] leading-none text-[var(--text)]"
-                  />
-                  {!use24Hour && (
-                    <motion.span
-                      key={period}
-                      initial={{ opacity: 0, y: 5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="text-xl sm:text-2xl font-bold text-[var(--primary)] tracking-tight"
+                  {/* Second-hand motion toggle */}
+                  <div className="mt-4 inline-flex items-center rounded-full border border-[var(--outline)]/55 bg-[var(--surface-2)]/80 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setSmoothSweep(true)}
+                      className={`min-h-[36px] rounded-full px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        smoothSweep
+                          ? 'bg-[var(--primary-container)] text-[var(--on-primary-container)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                      }`}
                     >
-                      {period}
-                    </motion.span>
-                  )}
+                      Sweep
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSmoothSweep(false)}
+                      className={`min-h-[36px] rounded-full px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        !smoothSweep
+                          ? 'bg-[var(--primary-container)] text-[var(--on-primary-container)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                      }`}
+                    >
+                      Spring Tick
+                    </button>
+                  </div>
                 </div>
 
-                <p className="mt-3 text-lg font-semibold text-[var(--text)]">
-                  {longDate}
-                </p>
+                {/* Right: Digital Odometer & Context */}
+                <div className="flex flex-col justify-between gap-7">
+                  <div>
+                    <div className="flex items-baseline gap-3 flex-wrap">
+                      <RollingTime
+                        value={timeString}
+                        className="text-[clamp(2.9rem,7.2vw,4.7rem)] font-extrabold tracking-[-0.04em] leading-none text-[var(--text)]"
+                      />
+                      {!use24Hour && (
+                        <motion.span
+                          key={period}
+                          initial={{ opacity: 0, y: 5 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="text-xl sm:text-2xl font-bold text-[var(--primary)] tracking-tight"
+                        >
+                          {period}
+                        </motion.span>
+                      )}
+                    </div>
 
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-[var(--text-muted)]">
-                  <span>{timeZoneName.replace(/_/g, ' ')}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono-tabular text-[var(--primary)]">{utcOffset}</span>
+                    <p className="mt-3 text-lg font-semibold text-[var(--text)]">
+                      {longDate}
+                    </p>
+
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-[var(--text-muted)]">
+                      <span>{timeZoneName.replace(/_/g, ' ')}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono-tabular text-[var(--primary)]">{utcOffset}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">Day {dayOfYear}/{daysInYear}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">Week {isoWeek}</span>
+                    </div>
+                  </div>
+
+                  {/* 24-Hour Daylight Progress */}
+                  <div className="space-y-2.5 pt-4 border-t border-[var(--outline)]/40">
+                    <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+                      <span>Daylight progress</span>
+                      <span className="tabular-nums font-bold text-[var(--text)]">
+                        {dayProgressPct.toFixed(1)}%
+                      </span>
+                    </div>
+
+                    <div className="relative h-2 w-full rounded-full bg-[var(--surface-3)] overflow-hidden">
+                      <motion.div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.max(2, dayProgressPct)}%`,
+                          background: 'linear-gradient(90deg, var(--primary-container), var(--primary))',
+                        }}
+                        transition={{ ease: 'linear', duration: 0.2 }}
+                      />
+                    </div>
+
+                    <div className="flex justify-between text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
+                      <span>00:00</span>
+                      <span>12:00</span>
+                      <span>24:00</span>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {clockFaceStyle === 'split-flap' && (
+              <motion.div
+                key="face-split-flap"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="relative z-10 space-y-6 py-2"
+              >
+                <SplitFlapBoardClock
+                  timeString={timeString}
+                  period={period}
+                  use24Hour={use24Hour}
+                  date={now}
+                  timeZoneName={timeZoneName}
+                  utcOffset={utcOffset}
+                />
+
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-medium text-[var(--text-muted)]">
+                  <span className="text-[var(--text)] font-semibold">{longDate}</span>
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums">Day {dayOfYear}/{daysInYear}</span>
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums">Week {isoWeek}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">{dayProgressPct.toFixed(1)}% daylight</span>
                 </div>
-              </div>
+              </motion.div>
+            )}
 
-              {/* 24-Hour Daylight Progress */}
-              <div className="space-y-2.5 pt-4 border-t border-[var(--outline)]/40">
-                <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
-                  <span>Daylight progress</span>
-                  <span className="tabular-nums font-bold text-[var(--text)]">
-                    {dayProgressPct.toFixed(1)}%
-                  </span>
-                </div>
+            {clockFaceStyle === 'digital' && (
+              <motion.div
+                key="face-digital"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="relative z-10 space-y-6 py-2"
+              >
+                <DigitalLcdClock
+                  hoursDisplay={hoursStr}
+                  minutesDisplay={minutesStr}
+                  secondsDisplay={secondsStr}
+                  period={period}
+                  use24Hour={use24Hour}
+                  showSeconds={showSeconds}
+                  date={now}
+                  hasActiveAlarm={hasActiveAlarm}
+                />
 
-                <div className="relative h-2 w-full rounded-full bg-[var(--surface-3)] overflow-hidden">
-                  <motion.div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${Math.max(2, dayProgressPct)}%`,
-                      background: 'linear-gradient(90deg, var(--primary-container), var(--primary))',
-                    }}
-                    transition={{ ease: 'linear', duration: 0.2 }}
-                  />
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-medium text-[var(--text-muted)]">
+                  <span className="text-[var(--text)] font-semibold">{longDate}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{timeZoneName.replace(/_/g, ' ')}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-tabular text-[var(--primary)]">{utcOffset}</span>
                 </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-                <div className="flex justify-between text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
-                  <span>00:00</span>
-                  <span>12:00</span>
-                  <span>24:00</span>
-                </div>
-              </div>
-            </div>
+          {/* Animated "World Clock ↓" Scroll Cue Pill at Bottom of Card */}
+          <div className="relative z-10 pt-2 flex justify-center">
+            <motion.button
+              type="button"
+              onClick={scrollToRegionalHub}
+              whileHover={{ y: 1 }}
+              whileTap={{ scale: 0.96 }}
+              className="min-h-[40px] rounded-full border border-[var(--outline)]/55 bg-[var(--surface-2)]/85 px-4 inline-flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--primary)] hover:border-[var(--primary)]/50 transition-colors cursor-pointer"
+            >
+              <span>World Clock</span>
+              <motion.span
+                animate={{ y: [0, 3, 0] }}
+                transition={{ duration: 1.7, repeat: Infinity, ease: 'easeInOut' }}
+                className="inline-flex text-[var(--primary)]"
+                aria-hidden="true"
+              >
+                <ArrowDown className="h-3.5 w-3.5" />
+              </motion.span>
+            </motion.button>
           </div>
         </motion.section>
-
-        {/* Scroll Cue to Regional Hub */}
-        <div className="mt-5 flex justify-center">
-          <motion.button
-            type="button"
-            onClick={scrollToRegionalHub}
-            whileHover={{ y: 2 }}
-            whileTap={{ scale: 0.96 }}
-            className="min-h-[44px] px-4 rounded-full inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--surface-1)]/70 transition-colors cursor-pointer"
-          >
-            <span>Regional Hub</span>
-            <ChevronDown className="h-4 w-4" />
-          </motion.button>
-        </div>
       </div>
 
       {/* Scrollable Regional World Clock Hub */}

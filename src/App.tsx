@@ -9,12 +9,14 @@ import {
   AlarmItem,
   AlertSoundId,
   AppearanceMode,
+  ClockFaceStyle,
   IconColorMode,
   LapRecord,
   TabId,
   ThemeId,
 } from './types/clock';
-import { ALERT_SOUND_OPTIONS, playChimePulse, playSoftTap } from './utils/sound';
+import { triggerHaptic } from './utils/haptics';
+import { ALERT_SOUND_OPTIONS, playChime, playSoftTap } from './utils/sound';
 import { FloatingNav } from './components/FloatingNav';
 import { LocalTimeView } from './components/LocalTimeView';
 import { AlarmRingingBanner, AlarmsView } from './components/AlarmsView';
@@ -32,6 +34,7 @@ const STORAGE_KEYS = {
   alarms: 'chronos17_alarms',
   use24h: 'chronos17_use24h',
   showSec: 'chronos17_show_sec',
+  clockFace: 'chronos17_clock_face',
 };
 
 const TAB_ORDER: TabId[] = ['local', 'alarms', 'timer', 'stopwatch', 'more'];
@@ -125,7 +128,8 @@ export default function App() {
   }, [iconColorMode]);
 
   const [alertSound, setAlertSound] = useState<AlertSoundId>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.alertSound) as AlertSoundId | null;
+    const raw = localStorage.getItem(STORAGE_KEYS.alertSound);
+    const saved = (raw === 'digital-beep' ? 'digital-pulse' : raw) as AlertSoundId | null;
     return saved && ALERT_SOUND_OPTIONS.some((o) => o.id === saved) ? saved : 'soft-chime';
   });
 
@@ -150,6 +154,17 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.showSec, String(showSeconds));
   }, [showSeconds]);
+
+  const [clockFaceStyle, setClockFaceStyle] = useState<ClockFaceStyle>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.clockFace);
+    if (saved === 'casio' || saved === 'digital') return 'digital';
+    if (saved === 'split-flap' || saved === 'analog') return saved;
+    return 'analog';
+  });
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.clockFace, clockFaceStyle);
+  }, [clockFaceStyle]);
 
   // Active tab & Bedside mode
   const [activeTab, setActiveTab] = useState<TabId>('local');
@@ -287,20 +302,18 @@ export default function App() {
   const triggerRingingAlarm = useCallback(
     (alarmId: string) => {
       setRingingAlarmId(alarmId);
-      playChimePulse(alertSound);
-      stopAlarmRingLoop();
-      alarmBellLoopRef.current = window.setInterval(() => {
-        playChimePulse(alertSound);
-      }, 2400);
+      playChime(alertSound);
+      triggerHaptic([180, 90, 180, 90, 240]);
     },
-    [alertSound, stopAlarmRingLoop]
+    [alertSound]
   );
 
   useEffect(() => {
     if (!ringingAlarmId) return;
     stopAlarmRingLoop();
     alarmBellLoopRef.current = window.setInterval(() => {
-      playChimePulse(alertSound);
+      playChime(alertSound);
+      triggerHaptic([110, 70, 110]);
     }, 2400);
     return () => stopAlarmRingLoop();
   }, [alertSound, ringingAlarmId, stopAlarmRingLoop]);
@@ -418,13 +431,8 @@ export default function App() {
     setIsTimerAlarmActive(true);
     setParticles(buildParticles());
     setCelebrationKey((k) => k + 1);
-    playChimePulse(alertSound);
-    if (timerAlarmIntervalRef.current !== null) {
-      window.clearInterval(timerAlarmIntervalRef.current);
-    }
-    timerAlarmIntervalRef.current = window.setInterval(() => {
-      playChimePulse(alertSound);
-    }, 2400);
+    playChime(alertSound);
+    triggerHaptic([180, 90, 180, 90, 240]);
   }, [alertSound]);
 
   useEffect(() => {
@@ -433,7 +441,8 @@ export default function App() {
       window.clearInterval(timerAlarmIntervalRef.current);
     }
     timerAlarmIntervalRef.current = window.setInterval(() => {
-      playChimePulse(alertSound);
+      playChime(alertSound);
+      triggerHaptic([110, 70, 110]);
     }, 2400);
     return () => {
       if (timerAlarmIntervalRef.current !== null) {
@@ -585,6 +594,7 @@ export default function App() {
       return [next, ...prev];
     });
     playSoftTap();
+    triggerHaptic(16);
   }, [swRunning, swElapsedMs]);
 
   const handleResetStopwatch = useCallback(() => {
@@ -595,9 +605,12 @@ export default function App() {
     playSoftTap();
   }, []);
 
-  const handleSelectTab = useCallback((tab: TabId) => {
+  const handleSelectTab = useCallback((tab: TabId, viaScrub = false) => {
     setActiveTab(tab);
     playSoftTap();
+    if (viaScrub) {
+      triggerHaptic(12);
+    }
   }, []);
 
   // =========================================================================
@@ -739,7 +752,8 @@ export default function App() {
                   selectedCityIds={selectedCityIds}
                   use24Hour={use24Hour}
                   showSeconds={showSeconds}
-                  onChangeUse24Hour={setUse24Hour}
+                  clockFaceStyle={clockFaceStyle}
+                  hasActiveAlarm={alarmsEnabledCount > 0}
                   onToggleShowSeconds={() => setShowSeconds((s) => !s)}
                   onEnterBedside={enterBedsideMode}
                   onAddCity={(cityId) =>
@@ -875,10 +889,22 @@ export default function App() {
                   themeSeed={themeSeed}
                   iconColorMode={iconColorMode}
                   alertSound={alertSound}
+                  clockFaceStyle={clockFaceStyle}
+                  use24Hour={use24Hour}
                   onChangeAppearance={setAppearanceMode}
                   onChangeThemeSeed={setThemeSeed}
                   onChangeIconColorMode={setIconColorMode}
                   onChangeAlertSound={setAlertSound}
+                  onChangeClockFaceStyle={(style) => {
+                    setClockFaceStyle(style);
+                    playSoftTap();
+                    triggerHaptic(10);
+                  }}
+                  onChangeUse24Hour={(use24) => {
+                    setUse24Hour(use24);
+                    playSoftTap();
+                    triggerHaptic(10);
+                  }}
                 />
               </motion.div>
             )}

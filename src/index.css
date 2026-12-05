@@ -265,8 +265,26 @@ body {
   animation-delay: 0.32s;
 }
 
+/* Lightweight GPU Split-Flap Cell Animation */
+@keyframes splitFlapFlip {
+  0% {
+    transform: perspective(220px) rotateX(-68deg);
+    opacity: 0.45;
+  }
+  100% {
+    transform: perspective(220px) rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+.animate-split-flap {
+  animation: splitFlapFlip 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-breathe-glow,
+  .animate-split-flap,
   .nav-icon-globe-active,
   .nav-icon-bell-active,
   .nav-icon-hand-active,
