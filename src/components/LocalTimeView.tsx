@@ -3,6 +3,8 @@ import { animate, AnimatePresence, motion, useMotionValue } from 'motion/react';
 import { ArrowDown, Moon, MoonStar, Sun, Sunrise, Sunset } from 'lucide-react';
 import { ClockFaceStyle } from '../types/clock';
 import { DigitalLcdClock } from './CasioLcdClock';
+import { ChronographClock } from './ChronographClock';
+import { PixelMinimalClock } from './PixelMinimalClock';
 import { RollingTime } from './RollingTime';
 import { SplitFlapBoardClock } from './SplitFlapBoardClock';
 import { WorldClockView } from './WorldClockView';
@@ -550,6 +552,55 @@ export function LocalTimeView({
                   date={now}
                   hasActiveAlarm={hasActiveAlarm}
                 />
+
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-medium text-[var(--text-muted)]">
+                  <span className="text-[var(--text)] font-semibold">{longDate}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{timeZoneName.replace(/_/g, ' ')}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-tabular text-[var(--primary)]">{utcOffset}</span>
+                </div>
+              </motion.div>
+            )}
+
+            {clockFaceStyle === 'pixel-minimal' && (
+              <motion.div
+                key="face-pixel-minimal"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="relative z-10 space-y-6 py-2"
+              >
+                <PixelMinimalClock
+                  hoursDisplay={hoursStr}
+                  minutesDisplay={minutesStr}
+                  secondsDisplay={secondsStr}
+                  period={period}
+                  use24Hour={use24Hour}
+                  showSeconds={showSeconds}
+                />
+
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-medium text-[var(--text-muted)]">
+                  <span className="text-[var(--text)] font-semibold">{longDate}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{timeZoneName.replace(/_/g, ' ')}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-tabular text-[var(--primary)]">{utcOffset}</span>
+                </div>
+              </motion.div>
+            )}
+
+            {clockFaceStyle === 'chronograph' && (
+              <motion.div
+                key="face-chronograph"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="relative z-10 space-y-6 py-2"
+              >
+                <ChronographClock use24Hour={use24Hour} showSeconds={showSeconds} />
 
                 <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-medium text-[var(--text-muted)]">
                   <span className="text-[var(--text)] font-semibold">{longDate}</span>

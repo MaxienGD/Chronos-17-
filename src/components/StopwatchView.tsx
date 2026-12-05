@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Flag, Pause, Play, RotateCcw } from 'lucide-react';
 import { LapRecord } from '../types/clock';
+import { triggerInkRipple } from '../utils/ripple';
 
 interface StopwatchViewProps {
   elapsedMs: number;
@@ -100,10 +101,13 @@ export function StopwatchView({
             whileHover={{ y: -2 }}
             whileTap={{ scale: 0.93 }}
             type="button"
-            onClick={onToggleRun}
+            onClick={(e) => {
+              triggerInkRipple(e, isRunning ? 'surface' : 'primary');
+              onToggleRun();
+            }}
             animate={{ borderRadius: isRunning ? '999px' : '20px' }}
             transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-            className={`min-h-[48px] px-7 inline-flex items-center gap-2 text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`relative overflow-hidden min-h-[48px] px-7 inline-flex items-center gap-2 text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer ${
               isRunning
                 ? 'bg-[#fbbf24] text-[#1f1400]'
                 : 'bg-[var(--primary)] text-[var(--on-primary)] shadow-[0_6px_20px_var(--glow)]'
@@ -118,8 +122,11 @@ export function StopwatchView({
             whileTap={{ scale: 0.93 }}
             type="button"
             disabled={!isRunning && elapsedMs === 0}
-            onClick={onLap}
-            className="min-h-[48px] rounded-[20px] border border-[var(--outline)]/60 bg-[var(--surface-2)]/85 px-5 inline-flex items-center gap-2 text-sm font-bold text-[var(--text)] hover:border-[var(--primary)]/60 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={(e) => {
+              triggerInkRipple(e, 'surface');
+              onLap();
+            }}
+            className="relative overflow-hidden min-h-[48px] rounded-[20px] border border-[var(--outline)]/60 bg-[var(--surface-2)]/85 px-5 inline-flex items-center gap-2 text-sm font-bold text-[var(--text)] hover:border-[var(--primary)]/60 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Flag className="h-4 w-4 text-[var(--primary)]" />
             <span>Lap</span>
@@ -130,8 +137,11 @@ export function StopwatchView({
             whileTap={{ scale: 0.93 }}
             type="button"
             disabled={elapsedMs === 0 && laps.length === 0}
-            onClick={onReset}
-            className="min-h-[48px] rounded-[20px] border border-[var(--outline)]/60 bg-[var(--surface-2)]/85 px-5 inline-flex items-center gap-2 text-sm font-bold text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={(e) => {
+              triggerInkRipple(e, 'surface');
+              onReset();
+            }}
+            className="relative overflow-hidden min-h-[48px] rounded-[20px] border border-[var(--outline)]/60 bg-[var(--surface-2)]/85 px-5 inline-flex items-center gap-2 text-sm font-bold text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" />
             <span>Reset</span>

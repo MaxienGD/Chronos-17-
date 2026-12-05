@@ -2,6 +2,7 @@ import { FormEvent, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlarmClock, BellRing, Plus, Trash2, Volume2 } from 'lucide-react';
 import { AlarmItem } from '../types/clock';
+import { triggerInkRipple } from '../utils/ripple';
 
 interface AlarmsViewProps {
   alarms: AlarmItem[];
@@ -129,7 +130,8 @@ export function AlarmsView({
               whileHover={{ y: -1 }}
               whileTap={{ scale: 0.95 }}
               type="submit"
-              className="min-h-[48px] rounded-full bg-[var(--primary)] px-6 inline-flex items-center justify-center gap-2 text-sm font-bold text-[var(--on-primary)] whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={(e) => triggerInkRipple(e, 'primary')}
+              className="relative overflow-hidden min-h-[48px] rounded-full bg-[var(--primary)] px-6 inline-flex items-center justify-center gap-2 text-sm font-bold text-[var(--on-primary)] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Add Alarm</span>
@@ -369,15 +371,21 @@ export function AlarmRingingBanner({
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={onSnooze}
-            className="min-h-[44px] rounded-full border border-[var(--outline)] bg-[var(--surface-2)] px-4 text-xs font-bold text-[var(--text)] hover:border-[var(--primary)] whitespace-nowrap cursor-pointer"
+            onClick={(e) => {
+              triggerInkRipple(e, 'surface');
+              onSnooze();
+            }}
+            className="relative overflow-hidden min-h-[44px] rounded-full border border-[var(--outline)] bg-[var(--surface-2)] px-4 text-xs font-bold text-[var(--text)] hover:border-[var(--primary)] whitespace-nowrap cursor-pointer"
           >
             Snooze 5m
           </button>
           <button
             type="button"
-            onClick={onDismiss}
-            className="min-h-[44px] rounded-full bg-[var(--danger)] px-4 text-xs font-bold text-[var(--on-primary)] whitespace-nowrap cursor-pointer hover:brightness-105"
+            onClick={(e) => {
+              triggerInkRipple(e, 'primary');
+              onDismiss();
+            }}
+            className="relative overflow-hidden min-h-[44px] rounded-full bg-[var(--danger)] px-4 text-xs font-bold text-[var(--on-primary)] whitespace-nowrap cursor-pointer hover:brightness-105"
           >
             Dismiss
           </button>

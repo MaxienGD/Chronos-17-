@@ -1,4 +1,4 @@
-export type ThemeId = 'charcoal' | 'lilac' | 'coral' | 'mint' | 'periwinkle';
+export type ThemeId = 'charcoal' | 'lilac' | 'coral' | 'mint' | 'periwinkle' | 'pink';
 
 export type AppearanceMode = 'dark' | 'light' | 'system';
 
@@ -6,7 +6,12 @@ export type IconColorMode = 'google' | 'monochrome';
 
 export type AlertSoundId = 'soft-chime' | 'zen-bell' | 'digital-pulse' | 'gentle-marimba';
 
-export type ClockFaceStyle = 'analog' | 'split-flap' | 'digital';
+export type ClockFaceStyle =
+  | 'analog'
+  | 'split-flap'
+  | 'digital'
+  | 'pixel-minimal'
+  | 'chronograph';
 
 export type TabId = 'local' | 'alarms' | 'timer' | 'stopwatch' | 'more';
 

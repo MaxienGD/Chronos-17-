@@ -44,10 +44,12 @@ function AnimatedTabIcon({
   tabId,
   isActive,
   color,
+  pressCount,
 }: {
   tabId: TabId;
   isActive: boolean;
   color: string;
+  pressCount: number;
 }) {
   if (tabId === 'local') {
     return (
@@ -84,7 +86,29 @@ function AnimatedTabIcon({
           strokeWidth="2"
           strokeLinejoin="round"
         />
-        <path d="M10 19.5a2 2 0 0 0 4 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <g className={isActive ? 'nav-bell-clapper-active' : ''}>
+          <motion.g
+            key={pressCount}
+            initial={false}
+            animate={
+              pressCount > 0
+                ? {
+                    rotate: [0, -30, 28, -20, 14, -6, 0],
+                    x: [0, -1.8, 1.7, -1.2, 0.8, -0.3, 0],
+                  }
+                : undefined
+            }
+            transition={{ duration: 0.65, ease: 'easeOut' }}
+            style={{ transformOrigin: '12px 13px', transformBox: 'view-box' }}
+          >
+            <path
+              d="M10 19.3a2 2 0 0 0 4 0"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+            />
+          </motion.g>
+        </g>
         <path d="M12 3v1.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
     );
@@ -100,7 +124,15 @@ function AnimatedTabIcon({
         aria-hidden="true"
         style={{ color }}
       >
-        <path d="M9.5 3H14.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <motion.g
+          key={pressCount}
+          initial={false}
+          animate={pressCount > 0 ? { y: [0, 2.0, -0.35, 0] } : undefined}
+          transition={{ duration: 0.28, ease: [0.34, 1.56, 0.64, 1] }}
+        >
+          <path d="M9.5 2.7H14.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d="M12 2.7V4.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+        </motion.g>
         <circle cx="12" cy="12.5" r="8" stroke="currentColor" strokeWidth="2" />
         <g className={isActive ? 'nav-icon-timer-hand-active' : ''} style={{ transformOrigin: '12px 12.5px' }}>
           <line
@@ -128,7 +160,15 @@ function AnimatedTabIcon({
         aria-hidden="true"
         style={{ color }}
       >
-        <path d="M10 2.5H14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <motion.g
+          key={pressCount}
+          initial={false}
+          animate={pressCount > 0 ? { y: [0, 2.1, -0.35, 0] } : undefined}
+          transition={{ duration: 0.28, ease: [0.34, 1.56, 0.64, 1] }}
+        >
+          <path d="M10 2.5H14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d="M12 2.5V5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+        </motion.g>
         <path d="M18.2 6.8L19.6 5.4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         <circle cx="12" cy="13" r="8" stroke="currentColor" strokeWidth="2" />
         <g className={isActive ? 'nav-icon-hand-active' : ''}>
@@ -189,6 +229,17 @@ export function FloatingNav({
   const scrubbingRef = useRef<boolean>(false);
   const lastScrubTabRef = useRef<TabId>(activeTab);
   const [isScrubbing, setIsScrubbing] = useState<boolean>(false);
+  const [pressCounts, setPressCounts] = useState<Record<TabId, number>>({
+    local: 0,
+    alarms: 0,
+    timer: 0,
+    stopwatch: 0,
+    more: 0,
+  });
+
+  const bumpPress = (tabId: TabId) => {
+    setPressCounts((prev) => ({ ...prev, [tabId]: prev[tabId] + 1 }));
+  };
 
   const resolveTabFromClientX = (clientX: number): TabId => {
     const el = navRef.current;
@@ -206,6 +257,7 @@ export function FloatingNav({
     e.currentTarget.setPointerCapture(e.pointerId);
     const targetTab = resolveTabFromClientX(e.clientX);
     lastScrubTabRef.current = targetTab;
+    bumpPress(targetTab);
     if (targetTab !== activeTab) {
       onSelectTab(targetTab, true);
     }
@@ -216,6 +268,7 @@ export function FloatingNav({
     const targetTab = resolveTabFromClientX(e.clientX);
     if (targetTab !== lastScrubTabRef.current) {
       lastScrubTabRef.current = targetTab;
+      bumpPress(targetTab);
       onSelectTab(targetTab, true);
     }
   };
@@ -276,6 +329,9 @@ export function FloatingNav({
               aria-selected={isActive}
               aria-label={`${tab.label} (Shortcut ${tab.shortcut})`}
               onClick={(e) => {
+                if (e.detail === 0) {
+                  bumpPress(tab.id);
+                }
                 if (e.detail === 0 || tab.id !== activeTab) {
                   onSelectTab(tab.id, false);
                 }
@@ -291,7 +347,12 @@ export function FloatingNav({
               )}
 
               <span className="relative z-10 flex items-center justify-center">
-                <AnimatedTabIcon tabId={tab.id} isActive={isActive} color={iconColor} />
+                <AnimatedTabIcon
+                  tabId={tab.id}
+                  isActive={isActive}
+                  color={iconColor}
+                  pressCount={pressCounts[tab.id]}
+                />
                 {badge && (
                   <span
                     className={`ml-1 font-mono-tabular text-[10px] font-bold leading-none ${

@@ -18,6 +18,7 @@ import {
   IconColorMode,
   ThemeId,
 } from '../types/clock';
+import { triggerInkRipple } from '../utils/ripple';
 import { ALERT_SOUND_OPTIONS, playAlertSound } from '../utils/sound';
 
 interface MoreViewProps {
@@ -55,6 +56,16 @@ const CLOCK_FACE_OPTIONS: {
     id: 'digital',
     label: 'Digital',
     description: 'Classic 7-segment LCD wristwatch display with backlight',
+  },
+  {
+    id: 'pixel-minimal',
+    label: 'Pixel Minimal',
+    description: 'Oversized stacked typography inside a squircle or pill with ambient color shift',
+  },
+  {
+    id: 'chronograph',
+    label: 'Chronograph Radar',
+    description: 'Futuristic concentric rings sweeping for seconds, minutes, and hours',
   },
 ];
 
@@ -136,8 +147,11 @@ export function MoreView({
                 key={opt.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => onChangeClockFaceStyle(opt.id)}
-                className={`min-h-[76px] rounded-[20px] border p-4 flex flex-col justify-between gap-2 text-left transition-all cursor-pointer ${
+                onClick={(e) => {
+                  triggerInkRipple(e, 'surface');
+                  onChangeClockFaceStyle(opt.id);
+                }}
+                className={`relative overflow-hidden min-h-[76px] rounded-[20px] border p-4 flex flex-col justify-between gap-2 text-left transition-all cursor-pointer ${
                   active
                     ? 'border-[var(--primary)] bg-[var(--primary-container)]/45 text-[var(--text)]'
                     : 'border-[var(--outline)]/50 bg-[var(--surface-2)]/75 text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--primary)]/50'
@@ -179,8 +193,11 @@ export function MoreView({
                 key={opt.label}
                 type="button"
                 aria-pressed={active}
-                onClick={() => onChangeUse24Hour(opt.value)}
-                className={`relative min-h-[48px] rounded-[16px] px-4 inline-flex items-center justify-center text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                onClick={(e) => {
+                  triggerInkRipple(e, 'surface');
+                  onChangeUse24Hour(opt.value);
+                }}
+                className={`relative overflow-hidden min-h-[48px] rounded-[16px] px-4 inline-flex items-center justify-center text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
                   active
                     ? 'text-[var(--on-primary-container)]'
                     : 'bg-[var(--surface-2)]/85 text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--outline)]/50'
@@ -222,8 +239,11 @@ export function MoreView({
             whileHover={{ y: -1 }}
             whileTap={{ scale: 0.95 }}
             type="button"
-            onClick={() => playAlertSound(alertSound)}
-            className="min-h-[44px] rounded-full bg-[var(--primary)] px-4 inline-flex items-center gap-2 text-xs font-bold text-[var(--on-primary)] whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={(e) => {
+              triggerInkRipple(e, 'primary');
+              playAlertSound(alertSound);
+            }}
+            className="relative overflow-hidden min-h-[44px] rounded-full bg-[var(--primary)] px-4 inline-flex items-center gap-2 text-xs font-bold text-[var(--on-primary)] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Volume2 className="h-4 w-4" />
             <span>Test Sound</span>
@@ -238,11 +258,12 @@ export function MoreView({
                 key={opt.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => {
+                onClick={(e) => {
+                  triggerInkRipple(e, 'surface');
                   onChangeAlertSound(opt.id);
                   playAlertSound(opt.id);
                 }}
-                className={`min-h-[68px] rounded-[18px] border p-4 flex items-center justify-between gap-3 text-left transition-all cursor-pointer ${
+                className={`relative overflow-hidden min-h-[68px] rounded-[18px] border p-4 flex items-center justify-between gap-3 text-left transition-all cursor-pointer ${
                   active
                     ? 'border-[var(--primary)] bg-[var(--primary-container)]/45 text-[var(--text)]'
                     : 'border-[var(--outline)]/50 bg-[var(--surface-2)]/75 text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--primary)]/50'
@@ -283,8 +304,11 @@ export function MoreView({
                 key={opt.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => onChangeAppearance(opt.id)}
-                className={`relative min-h-[48px] rounded-[16px] px-4 inline-flex items-center justify-center gap-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                onClick={(e) => {
+                  triggerInkRipple(e, 'surface');
+                  onChangeAppearance(opt.id);
+                }}
+                className={`relative overflow-hidden min-h-[48px] rounded-[16px] px-4 inline-flex items-center justify-center gap-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
                   active
                     ? 'text-[var(--on-primary-container)]'
                     : 'bg-[var(--surface-2)]/85 text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--outline)]/50'
@@ -317,7 +341,7 @@ export function MoreView({
           <h2 className="text-base font-bold text-[var(--text)]">Material You Seed</h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" role="group" aria-label="Color theme seed">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" role="group" aria-label="Color theme seed">
           {THEME_OPTIONS.map((opt) => {
             const active = themeSeed === opt.id;
             const swatch = resolvedTheme === 'light' ? opt.lightSwatchHex : opt.swatchHex;
@@ -326,8 +350,11 @@ export function MoreView({
                 key={opt.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => onChangeThemeSeed(opt.id)}
-                className={`min-h-[56px] rounded-[18px] border px-4 py-3 flex items-center justify-between gap-3 text-left transition-all cursor-pointer ${
+                onClick={(e) => {
+                  triggerInkRipple(e, 'surface');
+                  onChangeThemeSeed(opt.id);
+                }}
+                className={`relative overflow-hidden min-h-[56px] rounded-[18px] border px-4 py-3 flex items-center justify-between gap-3 text-left transition-all cursor-pointer ${
                   active
                     ? 'border-[var(--primary)] bg-[var(--primary-container)]/45 text-[var(--text)]'
                     : 'border-[var(--outline)]/50 bg-[var(--surface-2)]/75 text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--primary)]/50'
@@ -367,8 +394,11 @@ export function MoreView({
                 key={opt.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => onChangeIconColorMode(opt.id)}
-                className={`min-h-[76px] rounded-[20px] border p-4 flex flex-col justify-between gap-2.5 text-left transition-all cursor-pointer ${
+                onClick={(e) => {
+                  triggerInkRipple(e, 'surface');
+                  onChangeIconColorMode(opt.id);
+                }}
+                className={`relative overflow-hidden min-h-[76px] rounded-[20px] border p-4 flex flex-col justify-between gap-2.5 text-left transition-all cursor-pointer ${
                   active
                     ? 'border-[var(--primary)] bg-[var(--primary-container)]/45'
                     : 'border-[var(--outline)]/50 bg-[var(--surface-2)]/75 hover:border-[var(--primary)]/50'

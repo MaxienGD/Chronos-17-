@@ -171,7 +171,14 @@ export default function App() {
   const [clockFaceStyle, setClockFaceStyle] = useState<ClockFaceStyle>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.clockFace);
     if (saved === 'casio' || saved === 'digital') return 'digital';
-    if (saved === 'split-flap' || saved === 'analog') return saved;
+    if (
+      saved === 'split-flap' ||
+      saved === 'analog' ||
+      saved === 'pixel-minimal' ||
+      saved === 'chronograph'
+    ) {
+      return saved;
+    }
     return 'analog';
   });
 
@@ -509,12 +516,14 @@ export default function App() {
   const handleToggleTimer = useCallback(() => {
     if (isTimerAlarmActive) {
       stopTimerAlarmLoop();
+      triggerHaptic(10);
       return;
     }
     if (timerRunning) {
       setTimerRemainingMs(Math.max(0, timerEndEpochRef.current - Date.now()));
       setTimerRunning(false);
       playSoftTap();
+      triggerHaptic(14);
     } else {
       const startFrom = timerRemainingMs > 0 ? timerRemainingMs : timerTotalMs;
       if (startFrom <= 0) return;
@@ -522,6 +531,7 @@ export default function App() {
       setTimerRemainingMs(startFrom);
       setTimerRunning(true);
       playSoftTap();
+      triggerHaptic(14);
     }
   }, [isTimerAlarmActive, stopTimerAlarmLoop, timerRunning, timerRemainingMs, timerTotalMs]);
 

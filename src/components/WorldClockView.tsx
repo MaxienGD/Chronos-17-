@@ -4,6 +4,7 @@ import { Clock, Moon, Plus, RotateCcw, Sun, Trash2 } from 'lucide-react';
 import { AVAILABLE_WORLD_CITIES, WORLD_REGIONS } from '../data/presets';
 import { WorldCity, WorldRegion } from '../types/clock';
 import { triggerHaptic } from '../utils/haptics';
+import { triggerInkRipple } from '../utils/ripple';
 import { playSoftTap } from '../utils/sound';
 import { RollingTime } from './RollingTime';
 
@@ -44,8 +45,7 @@ function getHourInZone(date: Date, timezone: string): number {
   }
 }
 
-function isDaytimeInZone(date: Date, timezone: string): boolean {
-  const hr = getHourInZone(date, timezone);
+function isDaytimeHour(hr: number): boolean {
   return hr >= 6 && hr < 19;
 }
 
@@ -223,12 +223,13 @@ export function WorldClockView({
                 animate={{ opacity: 1, scale: 1 }}
                 whileTap={{ scale: 0.95 }}
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
+                  triggerInkRipple(e, 'surface');
                   setOffsetHours(0);
                   lastWholeHourRef.current = 0;
                   playSoftTap();
                 }}
-                className="min-h-[40px] rounded-full bg-[var(--primary-container)] text-[var(--on-primary-container)] px-3.5 inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+                className="relative overflow-hidden min-h-[40px] rounded-full bg-[var(--primary-container)] text-[var(--on-primary-container)] px-3.5 inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Now</span>
@@ -283,8 +284,11 @@ export function WorldClockView({
                 <button
                   key={region}
                   type="button"
-                  onClick={() => setRegionFilter(region)}
-                  className={`relative min-h-[40px] rounded-full px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  onClick={(e) => {
+                    triggerInkRipple(e, 'surface');
+                    setRegionFilter(region);
+                  }}
+                  className={`relative overflow-hidden min-h-[40px] rounded-full px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     active
                       ? 'text-[var(--on-primary-container)]'
                       : 'text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface-2)]/80'
@@ -322,8 +326,11 @@ export function WorldClockView({
               whileHover={{ y: -1 }}
               whileTap={{ scale: 0.95 }}
               type="button"
-              onClick={() => cityToAdd && onAddCity(cityToAdd)}
-              className="min-h-[44px] rounded-full bg-[var(--primary)] px-5 inline-flex items-center gap-2 text-xs font-bold text-[var(--on-primary)] whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={(e) => {
+                triggerInkRipple(e, 'primary');
+                if (cityToAdd) onAddCity(cityToAdd);
+              }}
+              className="relative overflow-hidden min-h-[44px] rounded-full bg-[var(--primary)] px-5 inline-flex items-center gap-2 text-xs font-bold text-[var(--on-primary)] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Add City</span>
@@ -355,7 +362,9 @@ export function WorldClockView({
                 day: 'numeric',
               });
               const delta = getDeltaFromLocal(targetDate, city.timezone);
-              const daytime = isDaytimeInZone(targetDate, city.timezone);
+              const cityHour = getHourInZone(targetDate, city.timezone);
+              const daytime = isDaytimeHour(cityHour);
+              const isAfterNinePm = cityHour >= 21 || cityHour < 6;
 
               return (
                 <motion.article
@@ -373,9 +382,17 @@ export function WorldClockView({
                       <div className="flex items-center gap-2">
                         <h3 className="text-lg font-extrabold text-[var(--text)]">{city.city}</h3>
                         {daytime ? (
-                          <Sun className="h-4 w-4 text-[var(--warning)]" aria-label="Daytime" />
+                          <Sun
+                            className="h-4 w-4 text-[var(--warning)] world-sun-rotate"
+                            aria-label="Daytime"
+                          />
                         ) : (
-                          <Moon className="h-4 w-4 text-[var(--primary)]" aria-label="Nighttime" />
+                          <Moon
+                            className={`h-4 w-4 text-[var(--primary)] ${
+                              isAfterNinePm ? 'world-moon-twinkle' : ''
+                            }`}
+                            aria-label={isAfterNinePm ? 'Late night after 9 PM' : 'Nighttime'}
+                          />
                         )}
                       </div>
                       <p className="text-xs font-medium text-[var(--text-muted)] mt-0.5">

@@ -36,6 +36,13 @@ export const THEME_OPTIONS: ThemeOption[] = [
     lightSwatchHex: '#2b5bb5',
     ringHex: '#14448b',
   },
+  {
+    id: 'pink',
+    label: 'Pink',
+    swatchHex: '#f9a8d4',
+    lightSwatchHex: '#be185d',
+    ringHex: '#701a42',
+  },
 ];
 
 export const WORLD_REGIONS: WorldRegion[] = [

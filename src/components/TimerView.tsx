@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { BellRing, Pause, Play, Plus, RotateCcw, Volume2 } from 'lucide-react';
+import { triggerInkRipple } from '../utils/ripple';
 import { RollingTime } from './RollingTime';
 
 interface Particle {
@@ -213,12 +214,15 @@ export function TimerView({
           whileTap={{ scale: 0.93 }}
           type="button"
           disabled={!hasDuration && !isRunning && !isAlarmActive}
-          onClick={onToggleRun}
+          onClick={(e) => {
+            triggerInkRipple(e, isRunning ? 'surface' : 'primary');
+            onToggleRun();
+          }}
           animate={{
             borderRadius: isRunning ? '999px' : '20px',
           }}
           transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-          className={`min-h-[48px] px-7 inline-flex items-center justify-center gap-2 text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+          className={`relative overflow-hidden min-h-[48px] px-7 inline-flex items-center justify-center gap-2 text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
             isRunning
               ? 'bg-[#fbbf24] text-[#1f1400]'
               : 'bg-[var(--primary)] text-[var(--on-primary)] shadow-[0_6px_20px_var(--glow)]'
@@ -240,8 +244,11 @@ export function TimerView({
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.93 }}
           type="button"
-          onClick={() => onAddSeconds(60)}
-          className="min-h-[48px] rounded-[20px] border border-[var(--outline)] bg-[var(--surface-2)] px-4 inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[var(--text)] hover:border-[var(--primary)] whitespace-nowrap shrink-0 cursor-pointer"
+          onClick={(e) => {
+            triggerInkRipple(e, 'surface');
+            onAddSeconds(60);
+          }}
+          className="relative overflow-hidden min-h-[48px] rounded-[20px] border border-[var(--outline)] bg-[var(--surface-2)] px-4 inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[var(--text)] hover:border-[var(--primary)] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="h-4 w-4 text-[var(--primary)]" />
           <span>1m</span>
@@ -251,8 +258,11 @@ export function TimerView({
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.93 }}
           type="button"
-          onClick={() => onAddSeconds(300)}
-          className="min-h-[48px] rounded-[20px] border border-[var(--outline)] bg-[var(--surface-2)] px-4 inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[var(--text)] hover:border-[var(--primary)] whitespace-nowrap shrink-0 cursor-pointer"
+          onClick={(e) => {
+            triggerInkRipple(e, 'surface');
+            onAddSeconds(300);
+          }}
+          className="relative overflow-hidden min-h-[48px] rounded-[20px] border border-[var(--outline)] bg-[var(--surface-2)] px-4 inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[var(--text)] hover:border-[var(--primary)] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="h-4 w-4 text-[var(--primary)]" />
           <span>5m</span>
@@ -262,8 +272,11 @@ export function TimerView({
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.93 }}
           type="button"
-          onClick={onReset}
-          className="min-h-[48px] rounded-[20px] border border-[var(--outline)] bg-[var(--surface-2)] px-5 inline-flex items-center justify-center gap-2 text-sm font-bold text-[var(--text-muted)] hover:text-[var(--text)] whitespace-nowrap shrink-0 cursor-pointer"
+          onClick={(e) => {
+            triggerInkRipple(e, 'surface');
+            onReset();
+          }}
+          className="relative overflow-hidden min-h-[48px] rounded-[20px] border border-[var(--outline)] bg-[var(--surface-2)] px-5 inline-flex items-center justify-center gap-2 text-sm font-bold text-[var(--text-muted)] hover:text-[var(--text)] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <RotateCcw className="h-4 w-4" />
           <span>Reset</span>
@@ -300,8 +313,11 @@ export function TimerView({
 
             <button
               type="button"
-              onClick={onDismissAlarm}
-              className="min-h-[44px] rounded-full bg-[var(--danger)] px-4 text-xs font-bold text-[var(--on-primary)] whitespace-nowrap shrink-0 cursor-pointer hover:brightness-105"
+              onClick={(e) => {
+                triggerInkRipple(e, 'primary');
+                onDismissAlarm();
+              }}
+              className="relative overflow-hidden min-h-[44px] rounded-full bg-[var(--danger)] px-4 text-xs font-bold text-[var(--on-primary)] whitespace-nowrap shrink-0 cursor-pointer hover:brightness-105"
             >
               Dismiss
             </button>
