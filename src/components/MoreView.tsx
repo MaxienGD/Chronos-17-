@@ -96,7 +96,7 @@ const ICON_COLOR_OPTIONS: {
 ];
 
 const KEYBOARD_SHORTCUTS: { keys: string; action: string }[] = [
-  { keys: '1 – 5', action: 'Switch between Local, Alarms, Timer, Stopwatch, and More' },
+  { keys: '1 – 6', action: 'Switch between Local, Alarms, Timer, Stopwatch, Weather, and More' },
   { keys: '← / →', action: 'Step backward or forward across navigation tabs' },
   { keys: 'Space', action: 'Start or pause active Timer or Stopwatch' },
   { keys: 'R', action: 'Reset active Timer or Stopwatch' },

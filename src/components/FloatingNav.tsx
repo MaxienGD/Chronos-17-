@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { IconColorMode, TabId } from '../types/clock';
 
@@ -18,7 +18,8 @@ const TABS: { id: TabId; label: string; shortcut: string }[] = [
   { id: 'alarms', label: 'Alarms', shortcut: '2' },
   { id: 'timer', label: 'Timer', shortcut: '3' },
   { id: 'stopwatch', label: 'Stopwatch', shortcut: '4' },
-  { id: 'more', label: 'More', shortcut: '5' },
+  { id: 'weather', label: 'Weather', shortcut: '5' },
+  { id: 'more', label: 'More', shortcut: '6' },
 ];
 
 function getIconStrokeColor(
@@ -35,6 +36,7 @@ function getIconStrokeColor(
     alarms: '#ea4335',
     timer: '#f9ab00',
     stopwatch: '#34a853',
+    weather: '#0ea5e9',
     more: '#a142f4',
   };
   return googleMap[tabId];
@@ -45,11 +47,13 @@ function AnimatedTabIcon({
   isActive,
   color,
   pressCount,
+  hour24,
 }: {
   tabId: TabId;
   isActive: boolean;
   color: string;
   pressCount: number;
+  hour24: number;
 }) {
   if (tabId === 'local') {
     return (
@@ -187,6 +191,79 @@ function AnimatedTabIcon({
     );
   }
 
+  if (tabId === 'weather') {
+    const isNight = hour24 >= 19 || hour24 < 5;
+    const isMorning = hour24 >= 5 && hour24 < 12;
+
+    if (isNight) {
+      return (
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+          style={{ color }}
+        >
+          <motion.g
+            key={pressCount}
+            initial={false}
+            animate={pressCount > 0 ? { rotate: [0, -14, 10, 0], scale: [1, 1.12, 1] } : undefined}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+            style={{ transformOrigin: '12px 12px' }}
+          >
+            <path
+              d="M14.5 3.8A8.4 8.4 0 1 0 20.2 17a7.1 7.1 0 0 1-5.7-13.2Z"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinejoin="round"
+              fill="currentColor"
+              fillOpacity="0.16"
+            />
+            <circle cx="9.2" cy="10.2" r="0.9" fill="currentColor" opacity="0.65" />
+            <circle cx="10.6" cy="14.8" r="1.1" fill="currentColor" opacity="0.6" />
+          </motion.g>
+        </svg>
+      );
+    }
+
+    return (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        style={{ color }}
+      >
+        <motion.g
+          key={pressCount}
+          initial={false}
+          animate={pressCount > 0 ? { scale: [1, 1.18, 0.95, 1] } : undefined}
+          transition={{ duration: 0.36, ease: 'easeOut' }}
+          style={{ transformOrigin: '9.5px 9.5px' }}
+        >
+          <g className={isMorning ? 'nav-weather-sun-spin' : isActive ? 'nav-icon-weather-rays-active' : ''}>
+            <circle cx="9.5" cy="9.5" r="3.4" stroke="currentColor" strokeWidth="1.9" />
+            <path
+              d="M9.5 3.3v1.3M9.5 14.4v1.1M3.3 9.5h1.3M14.4 9.5h1.1M5.1 5.1l1 1M13 13l.7.7M13.9 5.1l-1 1M5.1 13.9l1-1"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+            />
+          </g>
+        </motion.g>
+        <path
+          d="M8.5 19.5h8.2a3.3 3.3 0 0 0 .3-6.58 4.6 4.6 0 0 0-8.82-1.1A3.1 3.1 0 0 0 8.5 19.5Z"
+          fill="var(--surface-1)"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
   // More (3 animated dots)
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ color }}>
@@ -229,13 +306,20 @@ export function FloatingNav({
   const scrubbingRef = useRef<boolean>(false);
   const lastScrubTabRef = useRef<TabId>(activeTab);
   const [isScrubbing, setIsScrubbing] = useState<boolean>(false);
+  const [currentHour, setCurrentHour] = useState<number>(() => new Date().getHours());
   const [pressCounts, setPressCounts] = useState<Record<TabId, number>>({
     local: 0,
     alarms: 0,
     timer: 0,
     stopwatch: 0,
+    weather: 0,
     more: 0,
   });
+
+  useEffect(() => {
+    const id = window.setInterval(() => setCurrentHour(new Date().getHours()), 60000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const bumpPress = (tabId: TabId) => {
     setPressCounts((prev) => ({ ...prev, [tabId]: prev[tabId] + 1 }));
@@ -292,7 +376,7 @@ export function FloatingNav({
         onPointerMove={handlePointerMove}
         onPointerUp={endScrub}
         onPointerCancel={endScrub}
-        className={`pointer-events-auto touch-none select-none grid grid-cols-5 items-center w-full max-w-[468px] rounded-full p-1.5 backdrop-blur-xl transition-transform duration-150 ${
+        className={`pointer-events-auto touch-none select-none grid grid-cols-6 items-center w-full max-w-[540px] rounded-full p-1.5 backdrop-blur-xl transition-transform duration-150 ${
           isScrubbing ? 'scale-[1.02]' : ''
         }`}
         style={{
@@ -352,6 +436,7 @@ export function FloatingNav({
                   isActive={isActive}
                   color={iconColor}
                   pressCount={pressCounts[tab.id]}
+                  hour24={currentHour}
                 />
                 {badge && (
                   <span

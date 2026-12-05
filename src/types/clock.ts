@@ -13,7 +13,7 @@ export type ClockFaceStyle =
   | 'pixel-minimal'
   | 'chronograph';
 
-export type TabId = 'local' | 'alarms' | 'timer' | 'stopwatch' | 'more';
+export type TabId = 'local' | 'alarms' | 'timer' | 'stopwatch' | 'weather' | 'more';
 
 export type WorldRegion =
   | 'All'
@@ -29,6 +29,8 @@ export interface WorldCity {
   country: string;
   timezone: string;
   region: Exclude<WorldRegion, 'All'>;
+  lat: number;
+  lon: number;
   isIndia?: boolean;
 }
 

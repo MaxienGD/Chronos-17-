@@ -61,6 +61,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'India',
     timezone: 'Asia/Kolkata',
     region: 'India & South Asia',
+    lat: 19.076,
+    lon: 72.8777,
     isIndia: true,
   },
   {
@@ -69,6 +71,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'India',
     timezone: 'Asia/Kolkata',
     region: 'India & South Asia',
+    lat: 12.9716,
+    lon: 77.5946,
     isIndia: true,
   },
   {
@@ -77,6 +81,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'India',
     timezone: 'Asia/Kolkata',
     region: 'India & South Asia',
+    lat: 28.6139,
+    lon: 77.209,
     isIndia: true,
   },
   {
@@ -85,6 +91,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'Sri Lanka',
     timezone: 'Asia/Colombo',
     region: 'India & South Asia',
+    lat: 6.9271,
+    lon: 79.8612,
   },
   {
     id: 'kathmandu',
@@ -92,6 +100,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'Nepal',
     timezone: 'Asia/Kathmandu',
     region: 'India & South Asia',
+    lat: 27.7172,
+    lon: 85.324,
   },
   {
     id: 'dhaka',
@@ -99,6 +109,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'Bangladesh',
     timezone: 'Asia/Dhaka',
     region: 'India & South Asia',
+    lat: 23.8103,
+    lon: 90.4125,
   },
   {
     id: 'new-york',
@@ -106,6 +118,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'United States',
     timezone: 'America/New_York',
     region: 'Americas',
+    lat: 40.7128,
+    lon: -74.006,
   },
   {
     id: 'san-francisco',
@@ -113,6 +127,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'United States',
     timezone: 'America/Los_Angeles',
     region: 'Americas',
+    lat: 37.7749,
+    lon: -122.4194,
   },
   {
     id: 'toronto',
@@ -120,6 +136,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'Canada',
     timezone: 'America/Toronto',
     region: 'Americas',
+    lat: 43.6532,
+    lon: -79.3832,
   },
   {
     id: 'sao-paulo',
@@ -127,6 +145,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'Brazil',
     timezone: 'America/Sao_Paulo',
     region: 'Americas',
+    lat: -23.5505,
+    lon: -46.6333,
   },
   {
     id: 'london',
@@ -134,6 +154,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'United Kingdom',
     timezone: 'Europe/London',
     region: 'Europe',
+    lat: 51.5074,
+    lon: -0.1278,
   },
   {
     id: 'zurich',
@@ -141,6 +163,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'Switzerland',
     timezone: 'Europe/Zurich',
     region: 'Europe',
+    lat: 47.3769,
+    lon: 8.5417,
   },
   {
     id: 'berlin',
@@ -148,6 +172,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'Germany',
     timezone: 'Europe/Berlin',
     region: 'Europe',
+    lat: 52.52,
+    lon: 13.405,
   },
   {
     id: 'paris',
@@ -155,6 +181,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'France',
     timezone: 'Europe/Paris',
     region: 'Europe',
+    lat: 48.8566,
+    lon: 2.3522,
   },
   {
     id: 'tokyo',
@@ -162,6 +190,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'Japan',
     timezone: 'Asia/Tokyo',
     region: 'Asia-Pacific',
+    lat: 35.6762,
+    lon: 139.6503,
   },
   {
     id: 'singapore',
@@ -169,6 +199,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'Singapore',
     timezone: 'Asia/Singapore',
     region: 'Asia-Pacific',
+    lat: 1.3521,
+    lon: 103.8198,
   },
   {
     id: 'seoul',
@@ -176,6 +208,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'South Korea',
     timezone: 'Asia/Seoul',
     region: 'Asia-Pacific',
+    lat: 37.5665,
+    lon: 126.978,
   },
   {
     id: 'sydney',
@@ -183,6 +217,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'Australia',
     timezone: 'Australia/Sydney',
     region: 'Asia-Pacific',
+    lat: -33.8688,
+    lon: 151.2093,
   },
   {
     id: 'dubai',
@@ -190,6 +226,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'UAE',
     timezone: 'Asia/Dubai',
     region: 'Middle East',
+    lat: 25.2048,
+    lon: 55.2708,
   },
   {
     id: 'riyadh',
@@ -197,6 +235,8 @@ export const AVAILABLE_WORLD_CITIES: WorldCity[] = [
     country: 'Saudi Arabia',
     timezone: 'Asia/Riyadh',
     region: 'Middle East',
+    lat: 24.7136,
+    lon: 46.6753,
   },
 ];
 

@@ -23,6 +23,7 @@ import { AlarmRingingBanner, AlarmsView } from './components/AlarmsView';
 import { BedsideView } from './components/BedsideView';
 import { TimerView } from './components/TimerView';
 import { formatStopwatchMs, StopwatchView } from './components/StopwatchView';
+import { WeatherView } from './components/WeatherView';
 import { MoreView } from './components/MoreView';
 
 const STORAGE_KEYS = {
@@ -52,7 +53,7 @@ function ensureInitialDefaults(): void {
 
 ensureInitialDefaults();
 
-const TAB_ORDER: TabId[] = ['local', 'alarms', 'timer', 'stopwatch', 'more'];
+const TAB_ORDER: TabId[] = ['local', 'alarms', 'timer', 'stopwatch', 'weather', 'more'];
 
 const DEFAULT_ALARMS: AlarmItem[] = [
   {
@@ -672,6 +673,10 @@ export default function App() {
         return;
       }
       if (e.key === '5') {
+        handleSelectTab('weather');
+        return;
+      }
+      if (e.key === '6') {
         handleSelectTab('more');
         return;
       }
@@ -895,6 +900,18 @@ export default function App() {
                   onLap={handleLapStopwatch}
                   onReset={handleResetStopwatch}
                 />
+              </motion.div>
+            )}
+
+            {activeTab === 'weather' && (
+              <motion.div
+                key="view-weather"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <WeatherView use24Hour={use24Hour} />
               </motion.div>
             )}
 
