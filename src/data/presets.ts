@@ -2,6 +2,13 @@ import { ThemeOption, WorldCity, WorldRegion } from '../types/clock';
 
 export const THEME_OPTIONS: ThemeOption[] = [
   {
+    id: 'charcoal',
+    label: 'Charcoal',
+    swatchHex: '#9ca3af',
+    lightSwatchHex: '#2b2f3a',
+    ringHex: '#2e323d',
+  },
+  {
     id: 'lilac',
     label: 'Electric Lilac',
     swatchHex: '#d0bcff',

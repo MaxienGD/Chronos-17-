@@ -77,12 +77,6 @@ const ICON_COLOR_OPTIONS: {
     swatches: ['#4285f4', '#ea4335', '#f9ab00', '#34a853', '#a142f4'],
   },
   {
-    id: 'pastel',
-    label: 'Material Pastel',
-    description: 'Soft tonal hues derived from your active theme seed',
-    swatches: ['var(--primary)', 'var(--danger)', 'var(--tertiary)', 'var(--success)', 'var(--secondary)'],
-  },
-  {
     id: 'monochrome',
     label: 'Monochrome',
     description: 'Clean high-contrast neutral ink across all menu icons',
@@ -323,7 +317,7 @@ export function MoreView({
           <h2 className="text-base font-bold text-[var(--text)]">Material You Seed</h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" role="group" aria-label="Color theme seed">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" role="group" aria-label="Color theme seed">
           {THEME_OPTIONS.map((opt) => {
             const active = themeSeed === opt.id;
             const swatch = resolvedTheme === 'light' ? opt.lightSwatchHex : opt.swatchHex;
@@ -365,7 +359,7 @@ export function MoreView({
           <h2 className="text-base font-bold text-[var(--text)]">Menu Icon Colors</h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3" role="group" aria-label="Menu icon color style">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="group" aria-label="Menu icon color style">
           {ICON_COLOR_OPTIONS.map((opt) => {
             const active = iconColorMode === opt.id;
             return (

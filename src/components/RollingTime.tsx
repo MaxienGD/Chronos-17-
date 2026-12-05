@@ -29,11 +29,18 @@ export function RollingTime({ value, className = '', digitClassName = '' }: Roll
           );
         }
 
+        const isLetter = /[A-Za-z]/.test(char);
+
         return (
           <span
             key={`slot-${index}`}
-            className="relative inline-flex justify-center overflow-hidden"
-            style={{ width: '0.64em', height: '1.15em', lineHeight: '1.15em' }}
+            className={`relative inline-flex justify-center overflow-hidden ${isLetter ? 'px-[0.04em]' : ''}`}
+            style={{
+              width: isLetter ? 'auto' : '0.64em',
+              minWidth: isLetter ? '0.68em' : undefined,
+              height: '1.22em',
+              lineHeight: '1.22em',
+            }}
             aria-hidden="true"
           >
             <AnimatePresence mode="popLayout" initial={false}>

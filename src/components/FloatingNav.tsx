@@ -29,16 +29,6 @@ function getIconStrokeColor(
   if (mode === 'monochrome') {
     return isActive ? 'var(--text)' : 'var(--text-muted)';
   }
-  if (mode === 'pastel') {
-    const pastelMap: Record<TabId, string> = {
-      local: 'var(--primary)',
-      alarms: 'var(--danger)',
-      timer: 'var(--tertiary)',
-      stopwatch: 'var(--success)',
-      more: 'var(--secondary)',
-    };
-    return pastelMap[tabId];
-  }
   // Google Classic
   const googleMap: Record<TabId, string> = {
     local: '#4285f4',

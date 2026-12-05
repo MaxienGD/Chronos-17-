@@ -61,6 +61,26 @@
 }
 
 /* Material You Dynamic Theme Presets (Dark & Light calibrated) */
+[data-theme="charcoal"] {
+  --primary: #d1d5db;
+  --on-primary: #111318;
+  --primary-container: #2e323d;
+  --on-primary-container: #f1f3f8;
+  --secondary: #b8becb;
+  --tertiary: #9aa2b2;
+  --glow: rgba(209, 213, 219, 0.25);
+}
+
+[data-color-mode="light"][data-theme="charcoal"] {
+  --primary: #2b2f3a;
+  --on-primary: #ffffff;
+  --primary-container: #dfe3ec;
+  --on-primary-container: #14171f;
+  --secondary: #4e5463;
+  --tertiary: #5c6375;
+  --glow: rgba(43, 47, 58, 0.2);
+}
+
 [data-theme="coral"] {
   --primary: #ffb4a9;
   --on-primary: #561e16;

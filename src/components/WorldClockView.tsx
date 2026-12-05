@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Clock, Moon, Plus, RotateCcw, Sparkles, Sun, Trash2 } from 'lucide-react';
+import { Clock, Moon, Plus, RotateCcw, Sun, Trash2 } from 'lucide-react';
 import { AVAILABLE_WORLD_CITIES, WORLD_REGIONS } from '../data/presets';
 import { WorldCity, WorldRegion } from '../types/clock';
 import { triggerHaptic } from '../utils/haptics';
@@ -12,15 +12,6 @@ interface WorldClockViewProps {
   use24Hour: boolean;
   onAddCity: (cityId: string) => void;
   onRemoveCity: (cityId: string) => void;
-}
-
-type AwakeTier = 'awake' | 'edge' | 'sleeping';
-
-interface AwakeInfo {
-  tier: AwakeTier;
-  label: string;
-  dotClass: string;
-  textClass: string;
 }
 
 function getDeltaFromLocal(date: Date, timezone: string): string {
@@ -58,32 +49,6 @@ function isDaytimeInZone(date: Date, timezone: string): boolean {
   return hr >= 6 && hr < 19;
 }
 
-function getAwakeInfo(date: Date, timezone: string): AwakeInfo {
-  const hr = getHourInZone(date, timezone);
-  if (hr >= 8 && hr < 21) {
-    return {
-      tier: 'awake',
-      label: 'Awake',
-      dotClass: 'bg-emerald-400',
-      textClass: 'text-emerald-700 dark:text-emerald-300',
-    };
-  }
-  if ((hr >= 6 && hr < 8) || (hr >= 21 && hr < 23)) {
-    return {
-      tier: 'edge',
-      label: 'Early / Late',
-      dotClass: 'bg-amber-400',
-      textClass: 'text-amber-700 dark:text-amber-300',
-    };
-  }
-  return {
-    tier: 'sleeping',
-    label: 'Sleeping',
-    dotClass: 'bg-rose-400',
-    textClass: 'text-rose-700 dark:text-rose-300',
-  };
-}
-
 function formatOffsetLabel(offsetHours: number): string {
   if (offsetHours === 0) return 'Live Now';
   const sign = offsetHours > 0 ? '+' : '-';
@@ -92,6 +57,15 @@ function formatOffsetLabel(offsetHours: number): string {
   const hasHalf = Math.abs(abs - whole - 0.5) < 0.01;
   if (whole === 0 && hasHalf) return `${sign}30m`;
   return hasHalf ? `${sign}${whole}h 30m` : `${sign}${whole}h`;
+}
+
+function formatGmtOffset(date: Date): string {
+  const offsetMinutes = -date.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMinutes);
+  const hrs = String(Math.floor(abs / 60)).padStart(2, '0');
+  const mins = String(abs % 60).padStart(2, '0');
+  return `GMT${sign}${hrs}:${mins}`;
 }
 
 export function WorldClockView({
@@ -137,79 +111,6 @@ export function WorldClockView({
     return mapped.filter((c) => c.region === regionFilter);
   }, [selectedCityIds, regionFilter]);
 
-  const overlapSummary = useMemo(() => {
-    if (activeCities.length === 0) {
-      return {
-        label: 'No cities in view',
-        detail: 'Add or select a region',
-        dotClass: 'bg-[var(--text-muted)]',
-        textClass: 'text-[var(--text-muted)]',
-      };
-    }
-
-    let awakeCount = 0;
-    let edgeCount = 0;
-    let sleepingCount = 0;
-
-    for (const city of activeCities) {
-      const info = getAwakeInfo(targetDate, city.timezone);
-      if (info.tier === 'awake') awakeCount += 1;
-      else if (info.tier === 'edge') edgeCount += 1;
-      else sleepingCount += 1;
-    }
-
-    const total = activeCities.length;
-    if (sleepingCount > 0) {
-      return {
-        label: 'Someone sleeping',
-        detail: `${awakeCount}/${total} awake`,
-        dotClass: 'bg-rose-400',
-        textClass: 'text-rose-700 dark:text-rose-300',
-      };
-    }
-    if (edgeCount > 0) {
-      return {
-        label: 'Borderline hours',
-        detail: `${awakeCount}/${total} awake`,
-        dotClass: 'bg-amber-400',
-        textClass: 'text-amber-700 dark:text-amber-300',
-      };
-    }
-    return {
-      label: 'All awake',
-      detail: `${total}/${total} awake`,
-      dotClass: 'bg-emerald-400',
-      textClass: 'text-emerald-700 dark:text-emerald-300',
-    };
-  }, [activeCities, targetDate]);
-
-  const handleFindBestOverlap = () => {
-    if (activeCities.length === 0) return;
-    let bestOffset = 0;
-    let bestScore = -Infinity;
-
-    for (let step = 0; step < 48; step += 1) {
-      const candidateOffset = step * 0.5;
-      const candidateDate = new Date(now.getTime() + candidateOffset * 3600000);
-      let score = 0;
-      for (const city of activeCities) {
-        const tier = getAwakeInfo(candidateDate, city.timezone).tier;
-        if (tier === 'awake') score += 3;
-        else if (tier === 'edge') score += 1;
-        else score -= 5;
-      }
-      if (score > bestScore) {
-        bestScore = score;
-        bestOffset = candidateOffset;
-      }
-    }
-
-    setOffsetHours(bestOffset);
-    lastWholeHourRef.current = Math.trunc(bestOffset);
-    playSoftTap();
-    triggerHaptic(14);
-  };
-
   const handleSliderChange = (nextValue: number) => {
     setOffsetHours(nextValue);
     const whole = Math.trunc(nextValue);
@@ -227,12 +128,14 @@ export function WorldClockView({
     }
   }, []);
 
-  const localTimeStr = targetDate.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: offsetHours === 0 ? '2-digit' : undefined,
-    hour12: !use24Hour,
-  });
+  const localHours24 = targetDate.getHours();
+  const localDisplayHour = use24Hour ? localHours24 : localHours24 % 12 || 12;
+  const localPeriod = localHours24 >= 12 ? 'PM' : 'AM';
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const localTimeMain =
+    offsetHours === 0
+      ? `${pad2(localDisplayHour)}:${pad2(targetDate.getMinutes())}:${pad2(targetDate.getSeconds())}`
+      : `${pad2(localDisplayHour)}:${pad2(targetDate.getMinutes())}`;
 
   const localDateStr = targetDate.toLocaleDateString('en-US', {
     weekday: 'long',
@@ -242,6 +145,14 @@ export function WorldClockView({
 
   const istTimeStr = targetDate.toLocaleTimeString('en-US', {
     timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: !use24Hour,
+  });
+
+  const localGmtOffset = formatGmtOffset(targetDate);
+  const gmtTimeStr = targetDate.toLocaleTimeString('en-US', {
+    timeZone: 'UTC',
     hour: '2-digit',
     minute: '2-digit',
     hour12: !use24Hour,
@@ -265,15 +176,22 @@ export function WorldClockView({
             {localDateStr} · India IST {istTimeStr}
           </div>
         </div>
-        <RollingTime
-          value={localTimeStr}
-          className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)]"
-        />
+        <div className="flex items-baseline gap-2 shrink-0">
+          <RollingTime
+            value={localTimeMain}
+            className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)]"
+          />
+          {!use24Hour && (
+            <span className="text-base sm:text-lg font-bold text-[var(--primary)] tracking-tight">
+              {localPeriod}
+            </span>
+          )}
+        </div>
       </section>
 
-      {/* Time Travel / Smart Meeting Overlap Slider */}
+      {/* Time Travel Slider */}
       <section
-        aria-label="Time Travel Meeting Overlap"
+        aria-label="Time Travel"
         className="rounded-[26px] border border-[var(--outline)]/50 bg-[var(--surface-1)]/85 p-5 sm:p-6 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -289,32 +207,15 @@ export function WorldClockView({
                 </span>
               </div>
               <p className="text-xs text-[var(--text-muted)]">
-                Drag hours to preview global overlap &amp; awake windows
+                Drag hours forward or backward to preview world times
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              className="inline-flex items-center gap-2 text-xs font-bold mr-1"
-              aria-live="polite"
-            >
-              <span className={`h-2.5 w-2.5 rounded-full ${overlapSummary.dotClass}`} />
-              <span className={overlapSummary.textClass}>{overlapSummary.label}</span>
-              <span className="text-[var(--text-muted)] font-semibold tabular-nums">
-                · {overlapSummary.detail}
-              </span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="text-xs font-bold font-mono-tabular text-[var(--primary)]">
+              Local {localGmtOffset} · {gmtTimeStr} GMT
             </div>
-
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              type="button"
-              onClick={handleFindBestOverlap}
-              className="min-h-[40px] rounded-full bg-[var(--surface-2)] hover:bg-[var(--surface-3)] border border-[var(--outline)]/55 px-3.5 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text)] cursor-pointer transition-colors"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[var(--primary)]" />
-              <span>Best Overlap</span>
-            </motion.button>
 
             {offsetHours !== 0 && (
               <motion.button
@@ -455,7 +356,6 @@ export function WorldClockView({
               });
               const delta = getDeltaFromLocal(targetDate, city.timezone);
               const daytime = isDaytimeInZone(targetDate, city.timezone);
-              const awakeInfo = getAwakeInfo(targetDate, city.timezone);
 
               return (
                 <motion.article
@@ -499,14 +399,7 @@ export function WorldClockView({
                     </div>
                     <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
                       <span className="text-[var(--text-muted)]">{cityDate}</span>
-                      <div className="flex items-center gap-2 tabular-nums">
-                        <span className={`inline-flex items-center gap-1.5 font-bold ${awakeInfo.textClass}`}>
-                          <span className={`h-2 w-2 rounded-full ${awakeInfo.dotClass}`} />
-                          <span>{awakeInfo.label}</span>
-                        </span>
-                        <span className="text-[var(--text-muted)]">·</span>
-                        <span className="font-bold text-[var(--primary)]">{delta}</span>
-                      </div>
+                      <span className="font-bold text-[var(--primary)] tabular-nums">{delta}</span>
                     </div>
                   </div>
                 </motion.article>

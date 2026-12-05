@@ -1,8 +1,8 @@
-export type ThemeId = 'lilac' | 'coral' | 'mint' | 'periwinkle';
+export type ThemeId = 'charcoal' | 'lilac' | 'coral' | 'mint' | 'periwinkle';
 
 export type AppearanceMode = 'dark' | 'light' | 'system';
 
-export type IconColorMode = 'google' | 'pastel' | 'monochrome';
+export type IconColorMode = 'google' | 'monochrome';
 
 export type AlertSoundId = 'soft-chime' | 'zen-bell' | 'digital-pulse' | 'gentle-marimba';
 

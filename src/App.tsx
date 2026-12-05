@@ -35,7 +35,22 @@ const STORAGE_KEYS = {
   use24h: 'chronos17_use24h',
   showSec: 'chronos17_show_sec',
   clockFace: 'chronos17_clock_face',
+  defaultsVersion: 'chronos17_defaults_v2',
 };
+
+function ensureInitialDefaults(): void {
+  try {
+    if (localStorage.getItem(STORAGE_KEYS.defaultsVersion) !== '2') {
+      localStorage.setItem(STORAGE_KEYS.defaultsVersion, '2');
+      localStorage.setItem(STORAGE_KEYS.appearance, 'light');
+      localStorage.setItem(STORAGE_KEYS.theme, 'charcoal');
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+ensureInitialDefaults();
 
 const TAB_ORDER: TabId[] = ['local', 'alarms', 'timer', 'stopwatch', 'more'];
 
@@ -74,10 +89,10 @@ function buildParticles(): Particle[] {
 }
 
 export default function App() {
-  // Appearance & Theme state (Default: Dark mode + Google Classic icon colors + Electric Lilac)
+  // Appearance & Theme state (Default: Light mode + Charcoal Material seed + Google Classic icon colors)
   const [appearanceMode, setAppearanceMode] = useState<AppearanceMode>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.appearance) as AppearanceMode | null;
-    return saved === 'dark' || saved === 'light' || saved === 'system' ? saved : 'dark';
+    return saved === 'dark' || saved === 'light' || saved === 'system' ? saved : 'light';
   });
 
   const [osPrefersDark, setOsPrefersDark] = useState<boolean>(() => {
@@ -104,7 +119,7 @@ export default function App() {
 
   const [themeSeed, setThemeSeed] = useState<ThemeId>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.theme) as ThemeId | null;
-    return saved && THEME_OPTIONS.some((t) => t.id === saved) ? saved : 'lilac';
+    return saved && THEME_OPTIONS.some((t) => t.id === saved) ? saved : 'charcoal';
   });
 
   useEffect(() => {
@@ -118,9 +133,7 @@ export default function App() {
 
   const [iconColorMode, setIconColorMode] = useState<IconColorMode>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.iconColors) as IconColorMode | null;
-    return saved === 'google' || saved === 'pastel' || saved === 'monochrome'
-      ? saved
-      : 'google';
+    return saved === 'google' || saved === 'monochrome' ? saved : 'google';
   });
 
   useEffect(() => {
