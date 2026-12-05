@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { IconColorMode, TabId } from '../types/clock';
+import { IconColorMode, TabId, UiStyle } from '../types/clock';
 
 interface FloatingNavProps {
   activeTab: TabId;
   iconColorMode: IconColorMode;
+  uiStyle: UiStyle;
   alarmsEnabledCount: number;
   alarmRinging: boolean;
   timerLiveLabel: string | null;
   timerAlarmActive: boolean;
   stopwatchLiveLabel: string | null;
   onSelectTab: (tab: TabId, viaScrub?: boolean) => void;
+  onLocalTabTap?: () => void;
 }
 
 const TABS: { id: TabId; label: string; shortcut: string }[] = [
@@ -295,13 +297,18 @@ function AnimatedTabIcon({
 export function FloatingNav({
   activeTab,
   iconColorMode,
+  uiStyle,
   alarmsEnabledCount,
   alarmRinging,
   timerLiveLabel,
   timerAlarmActive,
   stopwatchLiveLabel,
   onSelectTab,
+  onLocalTabTap,
 }: FloatingNavProps) {
+  const isLiquidGlass = uiStyle === 'liquid-glass';
+  const isNeumorphic = uiStyle === 'neumorphic';
+  const isKineticHorizon = uiStyle === 'kinetic-horizon';
   const navRef = useRef<HTMLElement | null>(null);
   const scrubbingRef = useRef<boolean>(false);
   const lastScrubTabRef = useRef<TabId>(activeTab);
@@ -342,6 +349,9 @@ export function FloatingNav({
     const targetTab = resolveTabFromClientX(e.clientX);
     lastScrubTabRef.current = targetTab;
     bumpPress(targetTab);
+    if (targetTab === 'local') {
+      onLocalTabTap?.();
+    }
     if (targetTab !== activeTab) {
       onSelectTab(targetTab, true);
     }
@@ -376,13 +386,23 @@ export function FloatingNav({
         onPointerMove={handlePointerMove}
         onPointerUp={endScrub}
         onPointerCancel={endScrub}
-        className={`pointer-events-auto touch-none select-none grid grid-cols-6 items-center w-full max-w-[540px] rounded-full p-1.5 backdrop-blur-xl transition-transform duration-150 ${
-          isScrubbing ? 'scale-[1.02]' : ''
-        }`}
+        className={`pointer-events-auto touch-none select-none grid grid-cols-6 items-center w-full max-w-[540px] rounded-full p-1.5 transition-transform duration-150 ${
+          isNeumorphic
+            ? ''
+            : isLiquidGlass || isKineticHorizon
+              ? 'backdrop-blur-2xl'
+              : 'backdrop-blur-xl'
+        } ${isScrubbing ? 'scale-[1.02]' : ''}`}
         style={{
           background: 'var(--nav-glass)',
           border: '1px solid var(--nav-border)',
           boxShadow: 'var(--nav-shadow)',
+          ...(isLiquidGlass
+            ? {
+                backdropFilter: 'blur(28px) saturate(190%)',
+                WebkitBackdropFilter: 'blur(28px) saturate(190%)',
+              }
+            : {}),
         }}
       >
         {TABS.map((tab) => {
@@ -415,19 +435,42 @@ export function FloatingNav({
               onClick={(e) => {
                 if (e.detail === 0) {
                   bumpPress(tab.id);
+                  if (tab.id === 'local') {
+                    onLocalTabTap?.();
+                  }
                 }
                 if (e.detail === 0 || tab.id !== activeTab) {
                   onSelectTab(tab.id, false);
                 }
               }}
-              className="relative min-h-[50px] rounded-full flex flex-col items-center justify-center gap-0.5 px-1 cursor-pointer transition-colors"
+              className={`relative min-h-[50px] rounded-full flex flex-col items-center justify-center gap-0.5 px-1 cursor-pointer transition-all duration-150 ${
+                isNeumorphic ? 'active:scale-[0.93]' : ''
+              }`}
             >
               {isActive && (
                 <motion.span
                   layoutId="bottomFloatingPillIndicator"
-                  transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-[var(--primary-container)]"
-                />
+                  transition={{
+                    type: 'spring',
+                    stiffness: isNeumorphic ? 440 : isLiquidGlass ? 380 : 460,
+                    damping: isNeumorphic ? 28 : isLiquidGlass ? 26 : 32,
+                  }}
+                  className={`absolute inset-0 rounded-full ${
+                    isNeumorphic
+                      ? 'neu-socket-lens'
+                      : isLiquidGlass
+                        ? 'lg-droplet-lens'
+                        : 'bg-[var(--primary-container)]'
+                  }`}
+                >
+                  {isNeumorphic && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-4 rounded-full bg-[var(--primary)]"
+                      style={{ boxShadow: '0 0 8px var(--glow)' }}
+                    />
+                  )}
+                </motion.span>
               )}
 
               <span className="relative z-10 flex items-center justify-center">
@@ -444,7 +487,9 @@ export function FloatingNav({
                       isAlertBadge
                         ? 'text-[var(--danger)]'
                         : isActive
-                          ? 'text-[var(--on-primary-container)]'
+                          ? isNeumorphic
+                            ? 'text-[var(--primary)]'
+                            : 'text-[var(--on-primary-container)]'
                           : 'text-[var(--primary)]'
                     }`}
                   >
@@ -455,7 +500,11 @@ export function FloatingNav({
 
               <span
                 className={`relative z-10 text-[10px] sm:text-[11px] font-bold tracking-tight whitespace-nowrap shrink-0 leading-none ${
-                  isActive ? 'text-[var(--on-primary-container)]' : 'text-[var(--text-muted)]'
+                  isActive
+                    ? isNeumorphic
+                      ? 'text-[var(--primary)]'
+                      : 'text-[var(--on-primary-container)]'
+                    : 'text-[var(--text-muted)]'
                 }`}
               >
                 {tab.label}

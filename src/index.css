@@ -525,6 +525,460 @@ body {
   animation: sunSlowCorona 9s linear infinite;
 }
 
+/* ==========================================================================
+   Classic Matte Tuning Variables
+   ========================================================================== */
+html:not([data-ui-style]) main [class*="bg-[var(--surface-1)]"][class*="rounded-[2"],
+html[data-ui-style="classic"] main [class*="bg-[var(--surface-1)]"][class*="rounded-[2"] {
+  border-radius: var(--classic-radius-card, 26px);
+  box-shadow: var(--classic-card-shadow, none);
+}
+
+/* ==========================================================================
+   Kinetic Sand / Horizon UI System
+   ========================================================================== */
+html[data-ui-style="kinetic-horizon"] {
+  --surface-1: rgba(20, 23, 38, 0.56);
+  --surface-2: rgba(255, 255, 255, 0.085);
+  --surface-3: rgba(255, 255, 255, 0.14);
+  --outline: rgba(255, 224, 178, 0.22);
+  --nav-glass: linear-gradient(180deg, rgba(28, 30, 50, 0.78) 0%, rgba(15, 18, 34, 0.88) 100%);
+  --nav-border: rgba(255, 226, 184, 0.24);
+  --nav-shadow:
+    0 20px 48px rgba(6, 8, 22, 0.48),
+    inset 0 1px 0 rgba(255, 238, 210, 0.16);
+}
+
+html[data-ui-style="kinetic-horizon"][data-color-mode="light"] {
+  --surface-1: rgba(255, 250, 243, 0.78);
+  --surface-2: rgba(255, 248, 236, 0.68);
+  --surface-3: rgba(244, 232, 212, 0.8);
+  --outline: rgba(168, 128, 86, 0.28);
+  --nav-glass: linear-gradient(180deg, rgba(255, 251, 244, 0.88) 0%, rgba(247, 236, 218, 0.78) 100%);
+  --nav-border: rgba(255, 255, 255, 0.85);
+  --nav-shadow:
+    0 16px 40px rgba(72, 46, 22, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+html[data-ui-style="kinetic-horizon"] main [class*="bg-[var(--surface-1)]"][class*="rounded-[2"],
+html[data-ui-style="kinetic-horizon"] main ul > li[class*="rounded-[24px]"] {
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  box-shadow:
+    0 18px 42px -12px rgba(10, 12, 24, 0.22),
+    inset 0 1px 0 rgba(255, 246, 232, 0.14);
+}
+
+@keyframes khDuneDrift {
+  0%, 100% {
+    transform: translate3d(-1.5%, 0px, 0);
+  }
+  50% {
+    transform: translate3d(1.5%, -3px, 0);
+  }
+}
+
+@keyframes khStarTwinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.kh-drift-calm {
+  animation: khDuneDrift 22s ease-in-out infinite;
+}
+
+.kh-drift-breeze {
+  animation: khDuneDrift 10s ease-in-out infinite;
+}
+
+.kh-star-twinkle {
+  animation: khStarTwinkle 4.2s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Liquid Glass UI System
+   ========================================================================== */
+html[data-ui-style="liquid-glass"] {
+  --lg-blur: 28px;
+  --lg-sheen: 1;
+  --surface-1: rgba(20, 27, 44, 0.44);
+  --surface-2: rgba(255, 255, 255, 0.085);
+  --surface-3: rgba(255, 255, 255, 0.15);
+  --outline: rgba(255, 255, 255, 0.24);
+  --nav-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(16, 22, 38, 0.54) 100%);
+  --nav-border: rgba(255, 255, 255, 0.3);
+  --nav-shadow:
+    0 22px 52px rgba(0, 0, 0, 0.52),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.46),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+}
+
+html[data-ui-style="liquid-glass"][data-color-mode="light"] {
+  --surface-1: rgba(255, 255, 255, 0.46);
+  --surface-2: rgba(255, 255, 255, 0.44);
+  --surface-3: rgba(255, 255, 255, 0.65);
+  --outline: rgba(255, 255, 255, 0.82);
+  --nav-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(234, 242, 255, 0.56) 100%);
+  --nav-border: rgba(255, 255, 255, 0.9);
+  --nav-shadow:
+    0 18px 44px rgba(15, 23, 42, 0.14),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(120, 145, 190, 0.22);
+}
+
+html[data-ui-style="liquid-glass"] main [class*="bg-[var(--surface-1)]"][class*="rounded-[2"],
+html[data-ui-style="liquid-glass"] main ul > li[class*="rounded-[24px]"] {
+  backdrop-filter: blur(var(--lg-blur, 28px)) saturate(185%) contrast(103%);
+  -webkit-backdrop-filter: blur(var(--lg-blur, 28px)) saturate(185%) contrast(103%);
+  background-image: linear-gradient(
+    136deg,
+    rgba(255, 255, 255, calc(0.16 * var(--lg-sheen, 1))) 0%,
+    rgba(255, 255, 255, calc(0.04 * var(--lg-sheen, 1))) 38%,
+    rgba(255, 255, 255, 0) 64%,
+    rgba(255, 255, 255, calc(0.07 * var(--lg-sheen, 1))) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 24px 56px -12px rgba(0, 0, 0, 0.46),
+    inset 0 1.5px 0 rgba(255, 255, 255, calc(0.36 * var(--lg-sheen, 1))),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html[data-ui-style="liquid-glass"][data-color-mode="light"] main [class*="bg-[var(--surface-1)]"][class*="rounded-[2"],
+html[data-ui-style="liquid-glass"][data-color-mode="light"] main ul > li[class*="rounded-[24px]"] {
+  background-image: linear-gradient(
+    136deg,
+    rgba(255, 255, 255, calc(0.72 * var(--lg-sheen, 1))) 0%,
+    rgba(255, 255, 255, 0.24) 42%,
+    rgba(255, 255, 255, 0.06) 68%,
+    rgba(255, 255, 255, calc(0.44 * var(--lg-sheen, 1))) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 22px 48px -12px rgba(15, 23, 42, 0.14),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(120, 145, 190, 0.2);
+}
+
+/* Specular bevel on inner tiles & interactive glass buttons */
+html[data-ui-style="liquid-glass"] main button:not([role="tab"]),
+html[data-ui-style="liquid-glass"] main [role="group"] {
+  backdrop-filter: blur(calc(var(--lg-blur, 28px) * 0.5)) saturate(160%);
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur, 28px) * 0.5)) saturate(160%);
+}
+
+html[data-ui-style="liquid-glass"] main button[class*="bg-[var(--surface-2)]"],
+html[data-ui-style="liquid-glass"] main div[class*="bg-[var(--surface-2)]"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(0.22 * var(--lg-sheen, 1)));
+}
+
+html[data-ui-style="liquid-glass"][data-color-mode="light"] main button[class*="bg-[var(--surface-2)]"],
+html[data-ui-style="liquid-glass"][data-color-mode="light"] main div[class*="bg-[var(--surface-2)]"] {
+  box-shadow:
+    0 4px 14px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+html[data-ui-style="liquid-glass"] main button[class*="bg-[var(--primary)]"] {
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, calc(0.34 * var(--lg-sheen, 1))) 0%,
+    rgba(255, 255, 255, 0) 55%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
+  box-shadow:
+    0 10px 26px var(--glow),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* Liquid Glass Droplet Nav Indicator */
+.lg-droplet-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.36) 0%,
+    color-mix(in srgb, var(--primary-container) 78%, transparent) 52%,
+    color-mix(in srgb, var(--primary) 26%, transparent) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 6px 18px var(--glow),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.72),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.16);
+}
+
+html[data-color-mode="light"] .lg-droplet-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    color-mix(in srgb, var(--primary-container) 82%, rgba(255, 255, 255, 0.6)) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 6px 18px var(--glow),
+    inset 0 2px 1px rgba(255, 255, 255, 1),
+    inset 0 -2px 4px rgba(100, 120, 165, 0.16);
+}
+
+/* Slow Liquid Caustic Drift Animations */
+@keyframes liquidCausticA {
+  0%, 100% {
+    transform: translate3d(-4%, -3%, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(7%, 6%, 0) scale(1.1) rotate(12deg);
+  }
+}
+
+@keyframes liquidCausticB {
+  0%, 100% {
+    transform: translate3d(5%, 4%, 0) scale(1.06) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-6%, -5%, 0) scale(0.95) rotate(-14deg);
+  }
+}
+
+@keyframes liquidCausticRibbon {
+  0%, 100% {
+    transform: translate3d(-8%, 0%, 0) rotate(-6deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(8%, -4%, 0) rotate(6deg);
+    opacity: 0.72;
+  }
+}
+
+.lg-caustic-a {
+  animation: liquidCausticA 18s ease-in-out infinite;
+}
+
+.lg-caustic-b {
+  animation: liquidCausticB 22s ease-in-out infinite;
+}
+
+.lg-caustic-ribbon {
+  animation: liquidCausticRibbon 15s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Neumorphic Soft (Tactile) UI System
+   ========================================================================== */
+html[data-ui-style="neumorphic"] {
+  --neu-press-scale: 0.955;
+  --bg: #1e2330;
+  --surface-1: #1e2330;
+  --surface-2: #1e2330;
+  --surface-3: #171b26;
+  --outline: rgba(255, 255, 255, 0.06);
+  --text: #eef1f8;
+  --text-muted: #9aa3ba;
+  --neu-shadow-out:
+    11px 11px 22px #12151e,
+    -9px -9px 20px #2a3143,
+    inset 1px 1px 1px rgba(255, 255, 255, 0.055);
+  --neu-shadow-btn:
+    6px 6px 13px #12151e,
+    -5px -5px 12px #2a3143,
+    inset 1px 1px 1px rgba(255, 255, 255, 0.06);
+  --neu-shadow-btn-hover:
+    8px 8px 16px #10131b,
+    -6px -6px 14px #2c3447,
+    inset 1px 1px 1px rgba(255, 255, 255, 0.09);
+  --neu-shadow-in:
+    inset 5px 5px 11px #12151e,
+    inset -5px -5px 11px #2a3143;
+  --neu-shadow-in-deep:
+    inset 7px 7px 14px #10131b,
+    inset -6px -6px 14px #2c3346;
+  --nav-glass: linear-gradient(145deg, #212736, #1a1f2b);
+  --nav-border: rgba(255, 255, 255, 0.045);
+  --nav-shadow:
+    10px 10px 22px #11141d,
+    -8px -8px 20px #2b3244,
+    inset 1px 1px 1px rgba(255, 255, 255, 0.05);
+}
+
+html[data-ui-style="neumorphic"][data-color-mode="light"] {
+  --bg: #e5e9f2;
+  --surface-1: #e5e9f2;
+  --surface-2: #e5e9f2;
+  --surface-3: #d6dce8;
+  --outline: rgba(164, 174, 196, 0.25);
+  --text: #1c2130;
+  --text-muted: #525b70;
+  --neu-shadow-out:
+    11px 11px 22px #c2c8d6,
+    -11px -11px 22px #ffffff,
+    inset 1px 1px 1px rgba(255, 255, 255, 0.7);
+  --neu-shadow-btn:
+    6px 6px 12px #c3c9d7,
+    -6px -6px 12px #ffffff,
+    inset 1px 1px 1px rgba(255, 255, 255, 0.78);
+  --neu-shadow-btn-hover:
+    8px 8px 16px #bdc3d2,
+    -8px -8px 16px #ffffff,
+    inset 1px 1px 1px rgba(255, 255, 255, 0.88);
+  --neu-shadow-in:
+    inset 5px 5px 10px #c3c9d7,
+    inset -5px -5px 10px #ffffff;
+  --neu-shadow-in-deep:
+    inset 7px 7px 14px #bcc3d2,
+    inset -7px -7px 14px #ffffff;
+  --nav-glass: linear-gradient(145deg, #ebeff7, #dfe4ee);
+  --nav-border: rgba(255, 255, 255, 0.55);
+  --nav-shadow:
+    10px 10px 22px #c0c6d4,
+    -10px -10px 22px #ffffff,
+    inset 1px 1px 1px rgba(255, 255, 255, 0.75);
+}
+
+/* Depth presets for Neumorphic Soft */
+html[data-ui-style="neumorphic"][data-neu-depth="subtle"] {
+  --neu-shadow-out: 6px 6px 13px #12151e, -5px -5px 12px #2a3143, inset 1px 1px 1px rgba(255, 255, 255, 0.045);
+  --neu-shadow-btn: 3px 3px 7px #12151e, -3px -3px 7px #2a3143, inset 1px 1px 1px rgba(255, 255, 255, 0.05);
+  --neu-shadow-in: inset 3px 3px 7px #12151e, inset -3px -3px 7px #2a3143;
+}
+
+html[data-ui-style="neumorphic"][data-color-mode="light"][data-neu-depth="subtle"] {
+  --neu-shadow-out: 6px 6px 13px #c5cbd9, -6px -6px 13px #ffffff, inset 1px 1px 1px rgba(255, 255, 255, 0.65);
+  --neu-shadow-btn: 3px 3px 7px #c5cbd9, -3px -3px 7px #ffffff, inset 1px 1px 1px rgba(255, 255, 255, 0.72);
+  --neu-shadow-in: inset 3px 3px 7px #c5cbd9, inset -3px -3px 7px #ffffff;
+}
+
+html[data-ui-style="neumorphic"][data-neu-depth="deep"] {
+  --neu-shadow-out: 16px 16px 32px #0f121a, -13px -13px 28px #2e364a, inset 1px 1px 1px rgba(255, 255, 255, 0.075);
+  --neu-shadow-btn: 9px 9px 18px #0f121a, -7px -7px 16px #2e364a, inset 1px 1px 1px rgba(255, 255, 255, 0.08);
+  --neu-shadow-in: inset 7px 7px 14px #0f121a, inset -7px -7px 14px #2e364a;
+}
+
+html[data-ui-style="neumorphic"][data-color-mode="light"][data-neu-depth="deep"] {
+  --neu-shadow-out: 16px 16px 32px #bac1d1, -15px -15px 30px #ffffff, inset 1px 1px 1px rgba(255, 255, 255, 0.85);
+  --neu-shadow-btn: 9px 9px 18px #bcc3d3, -8px -8px 16px #ffffff, inset 1px 1px 1px rgba(255, 255, 255, 0.85);
+  --neu-shadow-in: inset 7px 7px 15px #bac1d1, inset -7px -7px 15px #ffffff;
+}
+
+html[data-ui-style="neumorphic"][data-neu-tint="accent"] {
+  --surface-1: color-mix(in srgb, #1e2330 92%, var(--primary) 8%);
+}
+
+html[data-ui-style="neumorphic"][data-color-mode="light"][data-neu-tint="accent"] {
+  --surface-1: color-mix(in srgb, #e5e9f2 93%, var(--primary) 7%);
+}
+
+/* Softly extruded molded hardware slabs */
+html[data-ui-style="neumorphic"] main [class*="bg-[var(--surface-1)]"][class*="rounded-[2"],
+html[data-ui-style="neumorphic"] main ul > li[class*="rounded-[24px]"] {
+  background-color: var(--surface-1) !important;
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.032) 0%,
+    rgba(0, 0, 0, 0.045) 100%
+  );
+  border-color: transparent !important;
+  box-shadow: var(--neu-shadow-out);
+}
+
+html[data-ui-style="neumorphic"][data-color-mode="light"] main [class*="bg-[var(--surface-1)]"][class*="rounded-[2"],
+html[data-ui-style="neumorphic"][data-color-mode="light"] main ul > li[class*="rounded-[24px]"] {
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(190, 198, 216, 0.16) 100%
+  );
+}
+
+/* Recessed input wells & segmented control trays */
+html[data-ui-style="neumorphic"] main .inline-flex[role="group"],
+html[data-ui-style="neumorphic"] main div.inline-flex.rounded-full.p-1,
+html[data-ui-style="neumorphic"] main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-ui-style="neumorphic"] main select,
+html[data-ui-style="neumorphic"] main textarea {
+  background-color: var(--surface-1) !important;
+  border-color: transparent !important;
+  box-shadow: var(--neu-shadow-in);
+}
+
+/* Squishy extruded tactile buttons */
+html[data-ui-style="neumorphic"] main button:not([role="tab"]) {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms ease,
+    background-color 180ms ease,
+    color 160ms ease;
+}
+
+html[data-ui-style="neumorphic"] main button[class*="bg-[var(--surface-2)]"],
+html[data-ui-style="neumorphic"] main button[class*="rounded-[16px]"],
+html[data-ui-style="neumorphic"] main button[class*="rounded-[18px]"],
+html[data-ui-style="neumorphic"] main button[class*="rounded-[20px]"]:not([class*="bg-[var(--primary)]"]) {
+  background-color: var(--surface-1);
+  border-color: transparent;
+  box-shadow: var(--neu-shadow-btn);
+}
+
+html[data-ui-style="neumorphic"] main button[class*="bg-[var(--surface-2)]"]:hover:not(:disabled),
+html[data-ui-style="neumorphic"] main button[class*="rounded-[16px]"]:hover:not(:disabled),
+html[data-ui-style="neumorphic"] main button[class*="rounded-[18px]"]:hover:not(:disabled),
+html[data-ui-style="neumorphic"] main button[class*="rounded-[20px]"]:not([class*="bg-[var(--primary)]"]):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--neu-shadow-btn-hover);
+}
+
+/* Physical inward squish on press */
+html[data-ui-style="neumorphic"] main button:not([role="tab"]):not(:disabled):active {
+  transform: scale(var(--neu-press-scale, 0.955)) translateY(1px) !important;
+  box-shadow: var(--neu-shadow-in) !important;
+}
+
+/* Pressed-in latched state for selected tiles/options */
+html[data-ui-style="neumorphic"] main button[aria-pressed="true"]:not([role="tab"]) {
+  box-shadow: var(--neu-shadow-in) !important;
+  border-color: color-mix(in srgb, var(--primary) 34%, transparent) !important;
+}
+
+/* Tactile recessed tiles inside Weather / More info boxes */
+html[data-ui-style="neumorphic"] main div[class*="bg-[var(--surface-2)]"][class*="rounded-"] {
+  background-color: var(--surface-1);
+  border-color: transparent;
+  box-shadow: var(--neu-shadow-in);
+}
+
+/* Sculpted pillow primary hardware keys */
+html[data-ui-style="neumorphic"] main button[class*="bg-[var(--primary)]"] {
+  box-shadow:
+    6px 6px 14px rgba(0, 0, 0, 0.36),
+    -4px -4px 12px rgba(255, 255, 255, 0.06),
+    inset 0 2px 3px rgba(255, 255, 255, 0.38),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.24);
+}
+
+html[data-ui-style="neumorphic"][data-color-mode="light"] main button[class*="bg-[var(--primary)]"] {
+  box-shadow:
+    6px 6px 14px rgba(154, 164, 186, 0.55),
+    -5px -5px 12px rgba(255, 255, 255, 0.85),
+    inset 0 2px 3px rgba(255, 255, 255, 0.48),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.16);
+}
+
+/* Neumorphic recessed socket indicator in FloatingNav */
+.neu-socket-lens {
+  background: var(--surface-1);
+  box-shadow: var(--neu-shadow-in-deep);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+html[data-color-mode="light"] .neu-socket-lens {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-breathe-glow,
   .animate-split-flap,
@@ -545,6 +999,12 @@ body {
   .weather-sun-corona-day,
   .weather-moon-float,
   .weather-wind-stream,
+  .lg-caustic-a,
+  .lg-caustic-b,
+  .lg-caustic-ribbon,
+  .kh-drift-calm,
+  .kh-drift-breeze,
+  .kh-star-twinkle,
   .m3-glow-burst {
     animation: none;
   }

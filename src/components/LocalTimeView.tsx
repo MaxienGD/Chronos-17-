@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { animate, AnimatePresence, motion, useMotionValue } from 'motion/react';
 import { ArrowDown, Moon, MoonStar, Sun, Sunrise, Sunset } from 'lucide-react';
-import { ClockFaceStyle } from '../types/clock';
+import { ClockFaceStyle, InterfaceSettings, UiStyle } from '../types/clock';
+import { triggerHaptic } from '../utils/haptics';
+import { computeSolarState } from '../utils/solar';
+import { playGlassTap } from '../utils/sound';
 import { DigitalLcdClock } from './CasioLcdClock';
 import { ChronographClock } from './ChronographClock';
+import { KineticHorizonCanvas } from './KineticHorizonCanvas';
 import { PixelMinimalClock } from './PixelMinimalClock';
 import { RollingTime } from './RollingTime';
 import { SplitFlapBoardClock } from './SplitFlapBoardClock';
@@ -14,9 +18,15 @@ interface LocalTimeViewProps {
   use24Hour: boolean;
   showSeconds: boolean;
   clockFaceStyle: ClockFaceStyle;
+  uiStyle: UiStyle;
+  interfaceSettings: InterfaceSettings;
+  resolvedTheme: 'dark' | 'light';
+  liquidGlassUnlocked: boolean;
   hasActiveAlarm: boolean;
   onToggleShowSeconds: () => void;
   onEnterBedside: () => void;
+  onUnlockLiquidGlass: () => void;
+  onToggleLiquidGlass: () => void;
   onAddCity: (cityId: string) => void;
   onRemoveCity: (cityId: string) => void;
 }
@@ -71,12 +81,22 @@ export function LocalTimeView({
   use24Hour,
   showSeconds,
   clockFaceStyle,
+  uiStyle,
+  interfaceSettings,
+  resolvedTheme,
+  liquidGlassUnlocked,
   hasActiveAlarm,
   onToggleShowSeconds,
   onEnterBedside,
+  onUnlockLiquidGlass,
+  onToggleLiquidGlass,
   onAddCity,
   onRemoveCity,
 }: LocalTimeViewProps) {
+  const isLiquidGlass = uiStyle === 'liquid-glass';
+  const isNeumorphic = uiStyle === 'neumorphic';
+  const isKineticHorizon = uiStyle === 'kinetic-horizon';
+  const uid = useId().replace(/:/g, '');
   const [now, setNow] = useState<Date>(() => new Date());
   const [smoothSweep, setSmoothSweep] = useState<boolean>(() => {
     const saved = localStorage.getItem('chronos17_smooth_sweep');
@@ -86,6 +106,60 @@ export function LocalTimeView({
   useEffect(() => {
     localStorage.setItem('chronos17_smooth_sweep', String(smoothSweep));
   }, [smoothSweep]);
+
+  // 3-Tap Analog Center Unlock State
+  const centerTapCountRef = useRef<number>(0);
+  const centerTapTimerRef = useRef<number | null>(null);
+  const [centerRipples, setCenterRipples] = useState<{ id: number; step: number }[]>([]);
+  const [centerHint, setCenterHint] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (centerTapTimerRef.current !== null) {
+        window.clearTimeout(centerTapTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleAnalogCenterTap = useCallback(() => {
+    if (centerTapTimerRef.current !== null) {
+      window.clearTimeout(centerTapTimerRef.current);
+    }
+
+    const nextCount = centerTapCountRef.current + 1;
+    centerTapCountRef.current = nextCount;
+
+    const rippleId = Date.now() + Math.random();
+    setCenterRipples((prev) => [...prev.slice(-3), { id: rippleId, step: nextCount }]);
+    window.setTimeout(() => {
+      setCenterRipples((prev) => prev.filter((r) => r.id !== rippleId));
+    }, 850);
+
+    if (nextCount === 1) {
+      playGlassTap(1);
+      triggerHaptic(10);
+      setCenterHint(null);
+    } else if (nextCount === 2) {
+      playGlassTap(2);
+      triggerHaptic(14);
+      setCenterHint(liquidGlassUnlocked ? 'One more tap to switch style…' : 'One more tap…');
+    } else if (nextCount >= 3) {
+      centerTapCountRef.current = 0;
+      setCenterHint(null);
+      if (!liquidGlassUnlocked) {
+        onUnlockLiquidGlass();
+      } else {
+        playGlassTap(3);
+        onToggleLiquidGlass();
+      }
+      return;
+    }
+
+    centerTapTimerRef.current = window.setTimeout(() => {
+      centerTapCountRef.current = 0;
+      setCenterHint(null);
+    }, 2200);
+  }, [liquidGlassUnlocked, onUnlockLiquidGlass, onToggleLiquidGlass]);
 
   const regionalHubRef = useRef<HTMLDivElement | null>(null);
   const prevSecRef = useRef<number>(now.getSeconds());
@@ -224,20 +298,50 @@ export function LocalTimeView({
   const dayProgressPct = ((hours24 * 3600 + minutes * 60 + seconds) / 86400) * 100;
   const solar = getSolarPhase(hours24);
 
+  const horizonSolar = useMemo(
+    () =>
+      computeSolarState(now, {
+        overrideHourDecimal:
+          interfaceSettings.horizonTimeMode === 'custom'
+            ? interfaceSettings.horizonCustomHour
+            : null,
+        warmthPct: interfaceSettings.horizonWarmth,
+        resolvedTheme,
+      }),
+    [
+      now,
+      interfaceSettings.horizonTimeMode,
+      interfaceSettings.horizonCustomHour,
+      interfaceSettings.horizonWarmth,
+      resolvedTheme,
+    ]
+  );
+
   const scallopedPath = useMemo(() => createScallopedPath(140, 140, 122, 6.5, 12), []);
 
+  const solarPhaseHour = isKineticHorizon ? horizonSolar.hourDecimal : hours24;
   const SolarIcon =
-    solar.icon === 'sunrise'
+    solarPhaseHour >= 5 && solarPhaseHour < 8
       ? Sunrise
-      : solar.icon === 'sunset'
+      : solarPhaseHour >= 17 && solarPhaseHour < 20
         ? Sunset
-        : solar.icon === 'moon'
+        : solarPhaseHour >= 20 || solarPhaseHour < 5
           ? Moon
           : Sun;
 
   const scrollToRegionalHub = () => {
     regionalHubRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  const kineticCardStyle = isKineticHorizon
+    ? ({
+        '--text': horizonSolar.palette.inkPrimary,
+        '--text-muted': horizonSolar.palette.inkMuted,
+        '--surface-2': horizonSolar.palette.cardSurface,
+        '--outline': horizonSolar.palette.cardBorder,
+        borderColor: horizonSolar.palette.cardBorder,
+      } as React.CSSProperties)
+    : undefined;
 
   return (
     <div className="space-y-10">
@@ -247,13 +351,24 @@ export function LocalTimeView({
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+          style={kineticCardStyle}
           className="relative overflow-hidden rounded-[28px] border border-[var(--outline)]/50 bg-[var(--surface-1)]/85 p-5 sm:p-9 space-y-7"
         >
-          {/* Ambient radial aura */}
-          <div
-            className="pointer-events-none absolute -top-28 -right-28 h-80 w-80 rounded-full opacity-15 blur-3xl transition-colors duration-500"
-            style={{ background: 'radial-gradient(circle, var(--primary) 0%, transparent 70%)' }}
-          />
+          {/* Real-Time Kinetic Sand / Horizon Solar Background */}
+          {isKineticHorizon ? (
+            <KineticHorizonCanvas
+              variant="card"
+              solarStateOverride={horizonSolar}
+              drift={interfaceSettings.horizonDrift}
+              grain={interfaceSettings.horizonGrain}
+              resolvedTheme={resolvedTheme}
+            />
+          ) : (
+            <div
+              className="pointer-events-none absolute -top-28 -right-28 h-80 w-80 rounded-full opacity-15 blur-3xl transition-colors duration-500"
+              style={{ background: 'radial-gradient(circle, var(--primary) 0%, transparent 70%)' }}
+            />
+          )}
 
           {/* Top Bar inside Card: Context + Clock Face Picker + Format/Bedside */}
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
@@ -261,7 +376,7 @@ export function LocalTimeView({
               <SolarIcon className="h-4 w-4 shrink-0 text-[var(--primary)]" />
               <span className="text-[var(--text)]">Local Time</span>
               <span aria-hidden="true">·</span>
-              <span>{solar.label}</span>
+              <span>{isKineticHorizon ? horizonSolar.phaseLabel : solar.label}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -303,18 +418,71 @@ export function LocalTimeView({
                 {/* Left: Expressive Animated Analog Clock */}
                 <div className="flex flex-col items-center">
                   <div className="relative flex h-[252px] w-[252px] sm:h-[288px] sm:w-[288px] items-center justify-center">
+                    {/* Neumorphic Recessed Concave Watch Well */}
+                    {isNeumorphic && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-[11.5%] rounded-full"
+                        style={{
+                          background: 'var(--surface-1)',
+                          boxShadow: 'var(--neu-shadow-in-deep)',
+                        }}
+                      />
+                    )}
+
                     <svg
                       viewBox="0 0 280 280"
                       className="h-full w-full overflow-visible"
                       role="img"
                       aria-label={`Analog clock showing ${timeString} ${use24Hour ? '' : period}`}
                     >
+                      <defs>
+                        <linearGradient id={`${uid}-lg-bezel`} x1="15%" y1="10%" x2="88%" y2="92%">
+                          <stop offset="0%" stopColor="rgba(255,255,255,0.34)" />
+                          <stop offset="48%" stopColor="rgba(255,255,255,0.08)" />
+                          <stop offset="100%" stopColor="rgba(255,255,255,0.2)" />
+                        </linearGradient>
+                        <radialGradient id={`${uid}-lg-lens`} cx="36%" cy="30%" r="72%">
+                          <stop offset="0%" stopColor="rgba(255,255,255,0.26)" />
+                          <stop offset="55%" stopColor="rgba(255,255,255,0.06)" />
+                          <stop offset="100%" stopColor="rgba(0,0,0,0.08)" />
+                        </radialGradient>
+                        <linearGradient id={`${uid}-lg-glare`} x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="rgba(255,255,255,0.52)" />
+                          <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+                        </linearGradient>
+                        <filter id={`${uid}-neu-bezel`} x="-20%" y="-20%" width="140%" height="140%">
+                          <feDropShadow dx="5" dy="5" stdDeviation="4.5" floodColor="rgba(0,0,0,0.24)" />
+                          <feDropShadow dx="-4" dy="-4" stdDeviation="4" floodColor="rgba(255,255,255,0.18)" />
+                        </filter>
+                        <filter id={`${uid}-neu-hand`} x="-35%" y="-20%" width="170%" height="140%">
+                          <feDropShadow dx="2.2" dy="3.2" stdDeviation="2.2" floodColor="rgba(0,0,0,0.3)" />
+                        </filter>
+                      </defs>
+
                       <motion.path
                         d={scallopedPath}
-                        fill="var(--surface-2)"
-                        stroke="var(--outline)"
-                        strokeWidth="1"
-                        strokeOpacity="0.6"
+                        fill={
+                          isNeumorphic
+                            ? 'var(--surface-1)'
+                            : isLiquidGlass
+                              ? `url(#${uid}-lg-bezel)`
+                              : isKineticHorizon
+                                ? horizonSolar.palette.cardSurface
+                                : 'var(--surface-2)'
+                        }
+                        stroke={
+                          isNeumorphic
+                            ? 'rgba(255,255,255,0.12)'
+                            : isLiquidGlass
+                              ? 'rgba(255,255,255,0.38)'
+                              : isKineticHorizon
+                                ? horizonSolar.palette.cardBorder
+                                : 'var(--outline)'
+                        }
+                        strokeWidth={isLiquidGlass || isKineticHorizon ? '1.35' : '1'}
+                        strokeOpacity={isNeumorphic ? '0.45' : isLiquidGlass || isKineticHorizon ? '0.85' : '0.6'}
+                        filter={isNeumorphic ? `url(#${uid}-neu-bezel)` : undefined}
                         animate={{ rotate: 360 }}
                         transition={{ duration: 120, repeat: Infinity, ease: 'linear' }}
                         style={{ transformOrigin: '50% 50%', transformBox: 'fill-box' }}
@@ -324,11 +492,50 @@ export function LocalTimeView({
                         cx="140"
                         cy="140"
                         r="108"
-                        fill="var(--surface-1)"
-                        stroke="var(--outline)"
-                        strokeWidth="0.75"
-                        opacity="0.65"
+                        fill={
+                          isNeumorphic
+                            ? 'transparent'
+                            : isLiquidGlass
+                              ? `url(#${uid}-lg-lens)`
+                              : isKineticHorizon
+                                ? horizonSolar.palette.isNightSky
+                                  ? 'rgba(8, 12, 30, 0.34)'
+                                  : 'rgba(255, 252, 245, 0.24)'
+                                : 'var(--surface-1)'
+                        }
+                        stroke={
+                          isNeumorphic
+                            ? 'transparent'
+                            : isLiquidGlass
+                              ? 'rgba(255,255,255,0.44)'
+                              : isKineticHorizon
+                                ? horizonSolar.palette.cardBorder
+                                : 'var(--outline)'
+                        }
+                        strokeWidth={isLiquidGlass ? '1.2' : '0.75'}
+                        opacity={isLiquidGlass ? '0.92' : isKineticHorizon ? '0.88' : '0.65'}
                       />
+
+                      {isLiquidGlass && (
+                        <>
+                          <path
+                            d="M 55 112 A 92 92 0 0 1 196 54"
+                            fill="none"
+                            stroke={`url(#${uid}-lg-glare)`}
+                            strokeWidth="6"
+                            strokeLinecap="round"
+                            opacity="0.7"
+                          />
+                          <circle
+                            cx="140"
+                            cy="140"
+                            r="103"
+                            fill="none"
+                            stroke="rgba(255,255,255,0.16)"
+                            strokeWidth="0.75"
+                          />
+                        </>
+                      )}
 
                       {Array.from({ length: 12 }).map((_, idx) => {
                         const angle = (idx * 30 * Math.PI) / 180;
@@ -347,13 +554,20 @@ export function LocalTimeView({
                             x2={x2}
                             y2={y2}
                             stroke={isMajor ? 'var(--primary)' : 'var(--text-muted)'}
-                            strokeWidth={isMajor ? 2.8 : 1.5}
+                            strokeWidth={
+                              isNeumorphic
+                                ? isMajor
+                                  ? 3.4
+                                  : 1.9
+                                : isMajor
+                                  ? 2.8
+                                  : 1.5
+                            }
                             strokeLinecap="round"
-                            opacity={isMajor ? 0.95 : 0.4}
+                            opacity={isMajor ? 0.95 : isLiquidGlass || isNeumorphic ? 0.55 : 0.4}
                           />
                         );
                       })}
-
                     </svg>
 
                     {/* Hour Hand Overlay */}
@@ -368,8 +582,23 @@ export function LocalTimeView({
                           width="9.6"
                           height="70"
                           rx="4.8"
-                          fill="var(--text)"
+                          fill={isLiquidGlass ? 'rgba(255,255,255,0.22)' : 'var(--text)'}
+                          stroke={isLiquidGlass ? 'var(--text)' : 'none'}
+                          strokeWidth={isLiquidGlass ? '1.5' : '0'}
+                          strokeOpacity={isLiquidGlass ? '0.88' : '0'}
+                          filter={isNeumorphic ? `url(#${uid}-neu-hand)` : undefined}
                         />
+                        {isLiquidGlass && (
+                          <line
+                            x1="140"
+                            y1="82"
+                            x2="140"
+                            y2="136"
+                            stroke="rgba(255,255,255,0.62)"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                          />
+                        )}
                       </svg>
                     </motion.div>
 
@@ -386,10 +615,15 @@ export function LocalTimeView({
                           height="98"
                           rx="3.2"
                           fill="var(--primary)"
+                          fillOpacity={isLiquidGlass ? '0.78' : '1'}
+                          stroke={isLiquidGlass ? 'rgba(255,255,255,0.7)' : 'none'}
+                          strokeWidth={isLiquidGlass ? '0.9' : '0'}
+                          filter={isNeumorphic ? `url(#${uid}-neu-hand)` : undefined}
                         />
                       </svg>
                     </motion.div>
 
+                    {/* Second Hand Overlay */}
                     <motion.div
                       style={{ rotate: secondRotate }}
                       className="pointer-events-none absolute inset-0"
@@ -403,16 +637,92 @@ export function LocalTimeView({
                           stroke="var(--tertiary)"
                           strokeWidth="2.2"
                           strokeLinecap="round"
+                          filter={isNeumorphic ? `url(#${uid}-neu-hand)` : undefined}
                         />
-                        <circle cx="140" cy="40" r="3.2" fill="var(--tertiary)" />
-                        <circle cx="140" cy="140" r="6.5" fill="var(--primary)" />
-                        <circle cx="140" cy="140" r="2.5" fill="var(--bg)" />
+                        <circle
+                          cx="140"
+                          cy="40"
+                          r={isLiquidGlass || isNeumorphic ? '4' : '3.2'}
+                          fill="var(--tertiary)"
+                          stroke={isLiquidGlass ? 'rgba(255,255,255,0.85)' : 'none'}
+                          strokeWidth={isLiquidGlass ? '1' : '0'}
+                        />
                       </svg>
                     </motion.div>
+
+                    {/* Interactive Center Cap Hitbox (Tap 3x to Unlock / Toggle Liquid Glass) */}
+                    <button
+                      type="button"
+                      onClick={handleAnalogCenterTap}
+                      aria-label="Analog clock center"
+                      className="absolute left-1/2 top-1/2 z-30 h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                    >
+                      {centerRipples.map((r) => (
+                        <motion.span
+                          key={r.id}
+                          initial={{ scale: 0.4, opacity: 0.9 }}
+                          animate={{ scale: r.step >= 3 ? 4.4 : 2.8, opacity: 0 }}
+                          transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
+                          className="pointer-events-none absolute inset-0 rounded-full border-2 border-[var(--primary)]"
+                          style={{
+                            boxShadow: '0 0 14px var(--glow)',
+                          }}
+                        />
+                      ))}
+
+                      <span
+                        className={`relative flex items-center justify-center rounded-full transition-transform duration-150 active:scale-85 ${
+                          isNeumorphic
+                            ? 'h-5 w-5'
+                            : isLiquidGlass
+                              ? 'h-4 w-4 border border-white/80 shadow-[0_0_12px_var(--glow)]'
+                              : 'h-3.5 w-3.5 bg-[var(--primary)]'
+                        }`}
+                        style={
+                          isNeumorphic
+                            ? {
+                                background: 'var(--surface-1)',
+                                boxShadow: 'var(--neu-shadow-btn)',
+                              }
+                            : isLiquidGlass
+                              ? {
+                                  background:
+                                    'radial-gradient(circle at 32% 30%, rgba(255,255,255,0.95) 0%, var(--primary) 55%, rgba(255,255,255,0.4) 100%)',
+                                }
+                              : undefined
+                        }
+                      >
+                        <span
+                          className={`rounded-full ${
+                            isNeumorphic
+                              ? 'h-2 w-2 bg-[var(--primary)]'
+                              : isLiquidGlass
+                                ? 'h-1.5 w-1.5 bg-white/90'
+                                : 'h-1.5 w-1.5 bg-[var(--bg)]'
+                          }`}
+                        />
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* Subtle center-tap hint (appears only after tap 2) */}
+                  <div className="mt-1.5 h-4 flex items-center justify-center">
+                    <AnimatePresence>
+                      {centerHint && (
+                        <motion.span
+                          initial={{ opacity: 0, y: 2 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0 }}
+                          className="text-[11px] font-semibold text-[var(--primary)]"
+                        >
+                          {centerHint}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
                   </div>
 
                   {/* Second-hand motion toggle */}
-                  <div className="mt-4 inline-flex items-center rounded-full border border-[var(--outline)]/55 bg-[var(--surface-2)]/80 p-1">
+                  <div className="mt-2 inline-flex items-center rounded-full border border-[var(--outline)]/55 bg-[var(--surface-2)]/80 p-1">
                     <button
                       type="button"
                       onClick={() => setSmoothSweep(true)}
@@ -482,15 +792,39 @@ export function LocalTimeView({
                       </span>
                     </div>
 
-                    <div className="relative h-2 w-full rounded-full bg-[var(--surface-3)] overflow-hidden">
+                    <div
+                      className={`relative w-full rounded-full overflow-hidden ${
+                        isNeumorphic
+                          ? 'h-3.5 p-[2px]'
+                          : isLiquidGlass
+                            ? 'h-3 bg-white/15 border border-white/25 shadow-[inset_0_1px_3px_rgba(0,0,0,0.22)]'
+                            : 'h-2 bg-[var(--surface-3)]'
+                      }`}
+                      style={
+                        isNeumorphic
+                          ? {
+                              background: 'var(--surface-1)',
+                              boxShadow: 'var(--neu-shadow-in)',
+                            }
+                          : undefined
+                      }
+                    >
                       <motion.div
-                        className="h-full rounded-full"
+                        className="relative h-full rounded-full"
                         style={{
                           width: `${Math.max(2, dayProgressPct)}%`,
-                          background: 'linear-gradient(90deg, var(--primary-container), var(--primary))',
+                          background: isLiquidGlass
+                            ? 'linear-gradient(90deg, color-mix(in srgb, var(--primary-container) 80%, white 20%), var(--primary))'
+                            : 'linear-gradient(90deg, var(--primary-container), var(--primary))',
+                          boxShadow:
+                            isNeumorphic || isLiquidGlass ? '0 0 12px var(--glow)' : undefined,
                         }}
                         transition={{ ease: 'linear', duration: 0.2 }}
-                      />
+                      >
+                        {(isLiquidGlass || isNeumorphic) && (
+                          <span className="pointer-events-none absolute inset-x-1 top-[1px] h-[35%] rounded-full bg-white/40" />
+                        )}
+                      </motion.div>
                     </div>
 
                     <div className="flex justify-between text-[11px] font-medium text-[var(--text-muted)] tabular-nums">

@@ -17,6 +17,28 @@ export type TabId = 'local' | 'alarms' | 'timer' | 'stopwatch' | 'weather' | 'mo
 
 export type TempUnit = 'C' | 'F' | 'K';
 
+export type UiStyle = 'classic' | 'kinetic-horizon' | 'liquid-glass' | 'neumorphic';
+
+export interface InterfaceSettings {
+  // Classic Matte
+  classicContrast: 'soft' | 'balanced' | 'crisp';
+  classicCornerRadius: 'sharp' | 'rounded' | 'pillow';
+  // Kinetic Sand / Horizon
+  horizonTimeMode: 'live' | 'custom';
+  horizonCustomHour: number;
+  horizonWarmth: number;
+  horizonDrift: 'calm' | 'breeze' | 'still';
+  horizonGrain: boolean;
+  // Liquid Glass
+  glassBlur: number;
+  glassSheen: number;
+  glassCaustics: boolean;
+  // Neumorphic Soft
+  neuDepth: 'subtle' | 'medium' | 'deep';
+  neuSquish: 'firm' | 'plush' | 'bouncy';
+  neuTint: 'neutral' | 'accent';
+}
+
 export type BackgroundId =
   | 'studio'
   | 'frosted-aura'

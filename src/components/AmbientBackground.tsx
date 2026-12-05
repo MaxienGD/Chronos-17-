@@ -1,9 +1,65 @@
-import { BackgroundId } from '../types/clock';
+import { BackgroundId, InterfaceSettings, UiStyle } from '../types/clock';
+import { KineticHorizonCanvas } from './KineticHorizonCanvas';
 
 interface AmbientBackgroundProps {
   backgroundId: BackgroundId;
   resolvedTheme: 'dark' | 'light';
+  uiStyle?: UiStyle;
+  interfaceSettings?: InterfaceSettings;
   variant?: 'full' | 'preview';
+}
+
+function LiquidCausticLayer({
+  resolvedTheme,
+  isPreview,
+}: {
+  resolvedTheme: 'dark' | 'light';
+  isPreview: boolean;
+}) {
+  const isLight = resolvedTheme === 'light';
+
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {/* Primary refractive liquid orb */}
+      <div
+        className={`absolute -top-[14%] -left-[8%] h-[64%] w-[64%] rounded-full ${
+          isPreview ? '' : 'lg-caustic-a'
+        }`}
+        style={{
+          background: isLight
+            ? 'radial-gradient(circle, rgba(112, 186, 255, 0.36) 0%, rgba(168, 218, 255, 0.14) 45%, transparent 72%)'
+            : 'radial-gradient(circle, rgba(110, 194, 255, 0.24) 0%, rgba(110, 194, 255, 0.08) 45%, transparent 72%)',
+          filter: isPreview ? 'blur(14px)' : 'blur(52px)',
+        }}
+      />
+
+      {/* Secondary prismatic iris/cyan caustic */}
+      <div
+        className={`absolute -bottom-[18%] -right-[8%] h-[68%] w-[68%] rounded-full ${
+          isPreview ? '' : 'lg-caustic-b'
+        }`}
+        style={{
+          background: isLight
+            ? 'radial-gradient(circle, rgba(180, 152, 255, 0.32) 0%, rgba(142, 224, 212, 0.16) 46%, transparent 74%)'
+            : 'radial-gradient(circle, rgba(164, 134, 255, 0.22) 0%, rgba(92, 216, 204, 0.12) 46%, transparent 74%)',
+          filter: isPreview ? 'blur(14px)' : 'blur(58px)',
+        }}
+      />
+
+      {/* Diagonal optical glass light ribbon */}
+      <div
+        className={`absolute top-[22%] left-[-15%] h-[34%] w-[130%] rounded-full ${
+          isPreview ? '' : 'lg-caustic-ribbon'
+        }`}
+        style={{
+          background: isLight
+            ? 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.56) 35%, rgba(176, 224, 255, 0.34) 65%, transparent 100%)'
+            : 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.08) 35%, rgba(145, 210, 255, 0.12) 65%, transparent 100%)',
+          filter: isPreview ? 'blur(10px)' : 'blur(38px)',
+        }}
+      />
+    </div>
+  );
 }
 
 function BackgroundArtwork({
@@ -319,16 +375,51 @@ function BackgroundArtwork({
 export function AmbientBackground({
   backgroundId,
   resolvedTheme,
+  uiStyle = 'classic',
+  interfaceSettings,
   variant = 'full',
 }: AmbientBackgroundProps) {
+  const isLiquidGlass = uiStyle === 'liquid-glass';
+  const isNeumorphic = uiStyle === 'neumorphic';
+  const isKineticHorizon = uiStyle === 'kinetic-horizon';
+  const isLight = resolvedTheme === 'light';
+  const showCaustics = isLiquidGlass && (interfaceSettings?.glassCaustics ?? true);
+
+  const neuSurface = (
+    <div
+      className="absolute inset-0"
+      style={{
+        background: isLight
+          ? 'radial-gradient(120% 90% at 20% 10%, #ebeff7 0%, #e5e9f2 62%, #dfe4ee 100%)'
+          : 'radial-gradient(120% 90% at 20% 10%, #222837 0%, #1e2330 62%, #191e29 100%)',
+      }}
+    />
+  );
+
+  const horizonOverrideHour =
+    interfaceSettings?.horizonTimeMode === 'custom'
+      ? interfaceSettings.horizonCustomHour
+      : null;
+
   if (variant === 'preview') {
     return (
       <div className="relative h-full w-full overflow-hidden">
-        <BackgroundArtwork
-          backgroundId={backgroundId}
-          resolvedTheme={resolvedTheme}
-          isPreview
-        />
+        {isKineticHorizon ? (
+          <KineticHorizonCanvas
+            variant="preview"
+            warmthPct={interfaceSettings?.horizonWarmth ?? 100}
+            resolvedTheme={resolvedTheme}
+          />
+        ) : isNeumorphic ? (
+          neuSurface
+        ) : (
+          <BackgroundArtwork
+            backgroundId={backgroundId}
+            resolvedTheme={resolvedTheme}
+            isPreview
+          />
+        )}
+        {showCaustics && <LiquidCausticLayer resolvedTheme={resolvedTheme} isPreview />}
       </div>
     );
   }
@@ -338,11 +429,25 @@ export function AmbientBackground({
       aria-hidden="true"
       className="fixed inset-0 z-0 pointer-events-none overflow-hidden transition-opacity duration-500"
     >
-      <BackgroundArtwork
-        backgroundId={backgroundId}
-        resolvedTheme={resolvedTheme}
-        isPreview={false}
-      />
+      {isKineticHorizon ? (
+        <KineticHorizonCanvas
+          variant="backdrop"
+          overrideHourDecimal={horizonOverrideHour}
+          warmthPct={interfaceSettings?.horizonWarmth ?? 100}
+          drift={interfaceSettings?.horizonDrift ?? 'calm'}
+          grain={interfaceSettings?.horizonGrain ?? true}
+          resolvedTheme={resolvedTheme}
+        />
+      ) : isNeumorphic ? (
+        neuSurface
+      ) : (
+        <BackgroundArtwork
+          backgroundId={backgroundId}
+          resolvedTheme={resolvedTheme}
+          isPreview={false}
+        />
+      )}
+      {showCaustics && <LiquidCausticLayer resolvedTheme={resolvedTheme} isPreview={false} />}
     </div>
   );
 }

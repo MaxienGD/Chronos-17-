@@ -13,13 +13,23 @@ import {
   BackgroundId,
   ClockFaceStyle,
   IconColorMode,
+  InterfaceSettings,
   LapRecord,
   TabId,
   TempUnit,
   ThemeId,
+  UiStyle,
 } from './types/clock';
 import { triggerHaptic } from './utils/haptics';
-import { ALERT_SOUND_OPTIONS, playChime, playSoftTap } from './utils/sound';
+import {
+  ALERT_SOUND_OPTIONS,
+  playChime,
+  playLiquidGlassUnlockSound,
+  playNeumorphicUnlockSound,
+  playSoftTap,
+  playSoftThock,
+} from './utils/sound';
+import { Droplets, Layers } from 'lucide-react';
 import { AmbientBackground } from './components/AmbientBackground';
 import { FloatingNav } from './components/FloatingNav';
 import { LocalTimeView } from './components/LocalTimeView';
@@ -42,7 +52,27 @@ const STORAGE_KEYS = {
   clockFace: 'chronos17_clock_face',
   tempUnit: 'chronos17_weather_unit',
   background: 'chronos17_background',
+  liquidGlassUnlocked: 'chronos17_liquid_glass_unlocked',
+  neumorphicUnlocked: 'chronos17_neumorphic_unlocked',
+  uiStyle: 'chronos17_ui_style',
+  interfaceSettings: 'chronos17_interface_settings',
   defaultsVersion: 'chronos17_defaults_v2',
+};
+
+const DEFAULT_INTERFACE_SETTINGS: InterfaceSettings = {
+  classicContrast: 'balanced',
+  classicCornerRadius: 'rounded',
+  horizonTimeMode: 'live',
+  horizonCustomHour: 6.25,
+  horizonWarmth: 100,
+  horizonDrift: 'calm',
+  horizonGrain: true,
+  glassBlur: 28,
+  glassSheen: 100,
+  glassCaustics: true,
+  neuDepth: 'medium',
+  neuSquish: 'plush',
+  neuTint: 'neutral',
 };
 
 function ensureInitialDefaults(): void {
@@ -192,6 +222,234 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.background, backgroundId);
   }, [backgroundId]);
+
+  const [liquidGlassUnlocked, setLiquidGlassUnlocked] = useState<boolean>(() => {
+    return localStorage.getItem(STORAGE_KEYS.liquidGlassUnlocked) === 'true';
+  });
+
+  const [neumorphicUnlocked, setNeumorphicUnlocked] = useState<boolean>(() => {
+    return localStorage.getItem(STORAGE_KEYS.neumorphicUnlocked) === 'true';
+  });
+
+  const [uiStyle, setUiStyle] = useState<UiStyle>(() => {
+    const lgUnlocked = localStorage.getItem(STORAGE_KEYS.liquidGlassUnlocked) === 'true';
+    const neuUnlocked = localStorage.getItem(STORAGE_KEYS.neumorphicUnlocked) === 'true';
+    const saved = localStorage.getItem(STORAGE_KEYS.uiStyle);
+    if (saved === 'kinetic-horizon') return 'kinetic-horizon';
+    if (lgUnlocked && saved === 'liquid-glass') return 'liquid-glass';
+    if (neuUnlocked && saved === 'neumorphic') return 'neumorphic';
+    return 'classic';
+  });
+
+  const [interfaceSettings, setInterfaceSettings] = useState<InterfaceSettings>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.interfaceSettings);
+      if (raw) {
+        return { ...DEFAULT_INTERFACE_SETTINGS, ...JSON.parse(raw) };
+      }
+    } catch {
+      // Ignore storage parsing issues
+    }
+    return DEFAULT_INTERFACE_SETTINGS;
+  });
+
+  const [showLiquidGlassReveal, setShowLiquidGlassReveal] = useState<boolean>(false);
+  const [showNeumorphicReveal, setShowNeumorphicReveal] = useState<boolean>(false);
+  const [styleToast, setStyleToast] = useState<string | null>(null);
+  const styleToastTimerRef = useRef<number | null>(null);
+  const localTabTapCountRef = useRef<number>(0);
+  const localTabTapTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.liquidGlassUnlocked, String(liquidGlassUnlocked));
+  }, [liquidGlassUnlocked]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.neumorphicUnlocked, String(neumorphicUnlocked));
+  }, [neumorphicUnlocked]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.interfaceSettings, JSON.stringify(interfaceSettings));
+  }, [interfaceSettings]);
+
+  useEffect(() => {
+    if (uiStyle === 'kinetic-horizon') {
+      document.documentElement.setAttribute('data-ui-style', 'kinetic-horizon');
+      localStorage.setItem(STORAGE_KEYS.uiStyle, 'kinetic-horizon');
+    } else if (uiStyle === 'liquid-glass' && liquidGlassUnlocked) {
+      document.documentElement.setAttribute('data-ui-style', 'liquid-glass');
+      localStorage.setItem(STORAGE_KEYS.uiStyle, 'liquid-glass');
+    } else if (uiStyle === 'neumorphic' && neumorphicUnlocked) {
+      document.documentElement.setAttribute('data-ui-style', 'neumorphic');
+      localStorage.setItem(STORAGE_KEYS.uiStyle, 'neumorphic');
+    } else {
+      document.documentElement.removeAttribute('data-ui-style');
+      localStorage.setItem(STORAGE_KEYS.uiStyle, 'classic');
+    }
+  }, [uiStyle, liquidGlassUnlocked, neumorphicUnlocked]);
+
+  // Sync fine-tuned per-interface CSS custom properties
+  useEffect(() => {
+    const root = document.documentElement;
+    const radiusMap: Record<InterfaceSettings['classicCornerRadius'], string> = {
+      sharp: '18px',
+      rounded: '26px',
+      pillow: '34px',
+    };
+    const shadowMap: Record<InterfaceSettings['classicContrast'], string> = {
+      soft: 'none',
+      balanced:
+        resolvedTheme === 'light'
+          ? '0 10px 26px rgba(17, 19, 26, 0.06)'
+          : '0 12px 30px rgba(0, 0, 0, 0.24)',
+      crisp:
+        resolvedTheme === 'light'
+          ? '0 18px 42px rgba(17, 19, 26, 0.13)'
+          : '0 20px 48px rgba(0, 0, 0, 0.48)',
+    };
+    const squishMap: Record<InterfaceSettings['neuSquish'], string> = {
+      firm: '0.975',
+      plush: '0.955',
+      bouncy: '0.925',
+    };
+
+    root.style.setProperty('--classic-radius-card', radiusMap[interfaceSettings.classicCornerRadius]);
+    root.style.setProperty('--classic-card-shadow', shadowMap[interfaceSettings.classicContrast]);
+    root.style.setProperty('--lg-blur', `${interfaceSettings.glassBlur}px`);
+    root.style.setProperty('--lg-sheen', (interfaceSettings.glassSheen / 100).toFixed(2));
+    root.style.setProperty('--neu-press-scale', squishMap[interfaceSettings.neuSquish]);
+    root.setAttribute('data-neu-depth', interfaceSettings.neuDepth);
+    root.setAttribute('data-neu-tint', interfaceSettings.neuTint);
+  }, [interfaceSettings, resolvedTheme]);
+
+  const handleUpdateInterfaceSettings = useCallback((patch: Partial<InterfaceSettings>) => {
+    setInterfaceSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const handleResetInterfaceSettings = useCallback((style: UiStyle) => {
+    setInterfaceSettings((prev) => {
+      if (style === 'classic') {
+        return {
+          ...prev,
+          classicContrast: DEFAULT_INTERFACE_SETTINGS.classicContrast,
+          classicCornerRadius: DEFAULT_INTERFACE_SETTINGS.classicCornerRadius,
+        };
+      }
+      if (style === 'kinetic-horizon') {
+        return {
+          ...prev,
+          horizonTimeMode: DEFAULT_INTERFACE_SETTINGS.horizonTimeMode,
+          horizonCustomHour: DEFAULT_INTERFACE_SETTINGS.horizonCustomHour,
+          horizonWarmth: DEFAULT_INTERFACE_SETTINGS.horizonWarmth,
+          horizonDrift: DEFAULT_INTERFACE_SETTINGS.horizonDrift,
+          horizonGrain: DEFAULT_INTERFACE_SETTINGS.horizonGrain,
+        };
+      }
+      if (style === 'liquid-glass') {
+        return {
+          ...prev,
+          glassBlur: DEFAULT_INTERFACE_SETTINGS.glassBlur,
+          glassSheen: DEFAULT_INTERFACE_SETTINGS.glassSheen,
+          glassCaustics: DEFAULT_INTERFACE_SETTINGS.glassCaustics,
+        };
+      }
+      return {
+        ...prev,
+        neuDepth: DEFAULT_INTERFACE_SETTINGS.neuDepth,
+        neuSquish: DEFAULT_INTERFACE_SETTINGS.neuSquish,
+        neuTint: DEFAULT_INTERFACE_SETTINGS.neuTint,
+      };
+    });
+    playSoftTap();
+    triggerHaptic(12);
+  }, []);
+
+  const showQuickStyleToast = useCallback((text: string) => {
+    setStyleToast(text);
+    if (styleToastTimerRef.current !== null) {
+      window.clearTimeout(styleToastTimerRef.current);
+    }
+    styleToastTimerRef.current = window.setTimeout(() => {
+      setStyleToast(null);
+    }, 2600);
+  }, []);
+
+  const handleUnlockLiquidGlass = useCallback(() => {
+    setLiquidGlassUnlocked(true);
+    setUiStyle('liquid-glass');
+    setShowLiquidGlassReveal(true);
+    playLiquidGlassUnlockSound();
+    triggerHaptic([16, 45, 22, 55, 36]);
+  }, []);
+
+  const handleToggleLiquidGlass = useCallback(() => {
+    if (!liquidGlassUnlocked) return;
+    setUiStyle((prev) => {
+      const next: UiStyle = prev === 'liquid-glass' ? 'classic' : 'liquid-glass';
+      showQuickStyleToast(
+        next === 'liquid-glass' ? 'Liquid Glass active' : 'Classic Matte active'
+      );
+      return next;
+    });
+    triggerHaptic(16);
+  }, [liquidGlassUnlocked, showQuickStyleToast]);
+
+  const handleUnlockNeumorphic = useCallback(() => {
+    setNeumorphicUnlocked(true);
+    setUiStyle('neumorphic');
+    setShowNeumorphicReveal(true);
+    playNeumorphicUnlockSound();
+    triggerHaptic([18, 40, 24, 48, 36]);
+  }, []);
+
+  const handleToggleNeumorphic = useCallback(() => {
+    if (!neumorphicUnlocked) return;
+    setUiStyle((prev) => {
+      const next: UiStyle = prev === 'neumorphic' ? 'classic' : 'neumorphic';
+      showQuickStyleToast(
+        next === 'neumorphic' ? 'Neumorphic Soft active' : 'Classic Matte active'
+      );
+      return next;
+    });
+    triggerHaptic(18);
+  }, [neumorphicUnlocked, showQuickStyleToast]);
+
+  const handleLocalTabTap = useCallback(() => {
+    if (localTabTapTimerRef.current !== null) {
+      window.clearTimeout(localTabTapTimerRef.current);
+    }
+    const nextCount = localTabTapCountRef.current + 1;
+    localTabTapCountRef.current = nextCount;
+
+    if (nextCount === 1 || nextCount === 2) {
+      playSoftThock(nextCount);
+      triggerHaptic(nextCount === 1 ? 10 : 14);
+      localTabTapTimerRef.current = window.setTimeout(() => {
+        localTabTapCountRef.current = 0;
+      }, 2200);
+      return;
+    }
+
+    localTabTapCountRef.current = 0;
+    localTabTapTimerRef.current = null;
+    if (!neumorphicUnlocked) {
+      handleUnlockNeumorphic();
+    } else {
+      playSoftThock(3);
+      handleToggleNeumorphic();
+    }
+  }, [neumorphicUnlocked, handleUnlockNeumorphic, handleToggleNeumorphic]);
+
+  useEffect(() => {
+    return () => {
+      if (styleToastTimerRef.current !== null) {
+        window.clearTimeout(styleToastTimerRef.current);
+      }
+      if (localTabTapTimerRef.current !== null) {
+        window.clearTimeout(localTabTapTimerRef.current);
+      }
+    };
+  }, []);
 
   const [clockFaceStyle, setClockFaceStyle] = useState<ClockFaceStyle>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.clockFace);
@@ -725,6 +983,16 @@ export default function App() {
   // =========================================================================
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showNeumorphicReveal) {
+        e.preventDefault();
+        setShowNeumorphicReveal(false);
+        return;
+      }
+      if (e.key === 'Escape' && showLiquidGlassReveal) {
+        e.preventDefault();
+        setShowLiquidGlassReveal(false);
+        return;
+      }
       if (e.key === 'Escape' && bedsideMode) {
         e.preventDefault();
         exitBedsideMode();
@@ -799,6 +1067,8 @@ export default function App() {
   }, [
     activeTab,
     bedsideMode,
+    showLiquidGlassReveal,
+    showNeumorphicReveal,
     exitBedsideMode,
     handleSelectTab,
     handleToggleTimer,
@@ -825,7 +1095,12 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen text-[var(--text)]">
-        <AmbientBackground backgroundId={backgroundId} resolvedTheme={resolvedTheme} />
+        <AmbientBackground
+          backgroundId={backgroundId}
+          resolvedTheme={resolvedTheme}
+          uiStyle={uiStyle}
+          interfaceSettings={interfaceSettings}
+        />
 
         {/* Global Ringing Alarm Banner (Visible over all tabs & Bedside mode) */}
         <AnimatePresence>
@@ -867,9 +1142,15 @@ export default function App() {
                   use24Hour={use24Hour}
                   showSeconds={showSeconds}
                   clockFaceStyle={clockFaceStyle}
+                  uiStyle={uiStyle}
+                  interfaceSettings={interfaceSettings}
+                  resolvedTheme={resolvedTheme}
+                  liquidGlassUnlocked={liquidGlassUnlocked}
                   hasActiveAlarm={alarmsEnabledCount > 0}
                   onToggleShowSeconds={() => setShowSeconds((s) => !s)}
                   onEnterBedside={enterBedsideMode}
+                  onUnlockLiquidGlass={handleUnlockLiquidGlass}
+                  onToggleLiquidGlass={handleToggleLiquidGlass}
                   onAddCity={(cityId) =>
                     setSelectedCityIds((prev) =>
                       prev.includes(cityId) ? prev : [...prev, cityId]
@@ -1017,6 +1298,10 @@ export default function App() {
                   resolvedTheme={resolvedTheme}
                   themeSeed={themeSeed}
                   backgroundId={backgroundId}
+                  uiStyle={uiStyle}
+                  interfaceSettings={interfaceSettings}
+                  liquidGlassUnlocked={liquidGlassUnlocked}
+                  neumorphicUnlocked={neumorphicUnlocked}
                   iconColorMode={iconColorMode}
                   alertSound={alertSound}
                   clockFaceStyle={clockFaceStyle}
@@ -1029,6 +1314,13 @@ export default function App() {
                     playSoftTap();
                     triggerHaptic(10);
                   }}
+                  onChangeUiStyle={(nextStyle) => {
+                    setUiStyle(nextStyle);
+                    playSoftTap();
+                    triggerHaptic(12);
+                  }}
+                  onUpdateInterfaceSettings={handleUpdateInterfaceSettings}
+                  onResetInterfaceSettings={handleResetInterfaceSettings}
                   onChangeIconColorMode={setIconColorMode}
                   onChangeAlertSound={setAlertSound}
                   onChangeClockFaceStyle={(style) => {
@@ -1052,16 +1344,212 @@ export default function App() {
           </AnimatePresence>
         </main>
 
+        {/* Quick Style Toggle Toast */}
+        <AnimatePresence>
+          {styleToast && (
+              <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+              transition={{ duration: 0.2 }}
+              role="status"
+              aria-live="polite"
+              className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[65] inline-flex items-center gap-2 rounded-full border border-[var(--outline)]/50 bg-[var(--surface-1)]/92 px-4 py-2 text-xs font-bold text-[var(--text)] shadow-xl backdrop-blur-xl whitespace-nowrap"
+            >
+              {styleToast.includes('Neumorphic') ? (
+                <Layers className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
+              ) : (
+                <Droplets className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
+              )}
+              <span>{styleToast}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Ceremonial Liquid Glass Permanent Unlock Reveal */}
+        <AnimatePresence>
+          {showLiquidGlassReveal && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.28 }}
+              onClick={() => setShowLiquidGlassReveal(false)}
+              className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-4 backdrop-blur-md"
+            >
+              {/* Expanding Iridescent Shockwaves */}
+              {[0, 1].map((idx) => (
+                <motion.div
+                  key={idx}
+                  initial={{ scale: 0.35, opacity: 0.65 }}
+                  animate={{ scale: 2.8, opacity: 0 }}
+                  transition={{ duration: 1.4, delay: idx * 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="pointer-events-none absolute h-64 w-64 rounded-full border-2 border-[var(--primary)]/70"
+                />
+              ))}
+
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 18 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 10 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="liquid-glass-unlock-title"
+                className="relative w-full max-w-md overflow-hidden rounded-[30px] border border-white/45 p-7 text-center text-[var(--text)] shadow-2xl"
+                style={{
+                  background:
+                    resolvedTheme === 'light'
+                      ? 'linear-gradient(145deg, rgba(255,255,255,0.88) 0%, rgba(235,245,255,0.68) 100%)'
+                      : 'linear-gradient(145deg, rgba(32,42,68,0.72) 0%, rgba(16,22,38,0.62) 100%)',
+                  backdropFilter: 'blur(32px) saturate(200%)',
+                  WebkitBackdropFilter: 'blur(32px) saturate(200%)',
+                  boxShadow:
+                    '0 30px 70px rgba(0, 0, 0, 0.48), inset 0 1.5px 0 rgba(255, 255, 255, 0.65)',
+                }}
+              >
+                <div
+                  className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/60 shadow-lg"
+                  style={{
+                    background:
+                      'radial-gradient(circle at 30% 25%, rgba(255,255,255,0.85) 0%, var(--primary-container) 62%, var(--primary) 100%)',
+                    boxShadow: '0 12px 30px var(--glow), inset 0 1.5px 0 rgba(255,255,255,0.9)',
+                  }}
+                >
+                  <Droplets className="h-7 w-7 text-[var(--on-primary-container)]" />
+                </div>
+
+                <h2
+                  id="liquid-glass-unlock-title"
+                  className="text-2xl font-extrabold tracking-tight text-[var(--text)]"
+                >
+                  Liquid Glass Unlocked
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-muted)]">
+                  Refractive optical surfaces, living light caustics, crystal watch dials, and
+                  droplet navigation are now permanently unlocked.
+                </p>
+                <p className="mt-2 text-xs font-medium text-[var(--text-muted)]">
+                  Switch anytime in More or tap the analog clock center 3 times.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSoftTap();
+                    setShowLiquidGlassReveal(false);
+                  }}
+                  className="mt-6 min-h-[48px] w-full rounded-2xl bg-[var(--primary)] px-5 text-sm font-bold text-[var(--on-primary)] shadow-lg transition-transform active:scale-[0.98] cursor-pointer"
+                >
+                  Experience Liquid Glass
+                </button>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Ceremonial Neumorphic Soft (Tactile) Permanent Unlock Reveal */}
+        <AnimatePresence>
+          {showNeumorphicReveal && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.28 }}
+              onClick={() => setShowNeumorphicReveal(false)}
+              className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 18 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 10 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="neumorphic-unlock-title"
+                className="relative w-full max-w-md rounded-[32px] p-7 text-center text-[var(--text)]"
+                style={{
+                  background: resolvedTheme === 'light' ? '#e5e9f2' : '#1e2330',
+                  boxShadow:
+                    resolvedTheme === 'light'
+                      ? '16px 16px 36px rgba(140, 152, 175, 0.72), -14px -14px 32px rgba(255, 255, 255, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.75)'
+                      : '18px 18px 40px rgba(8, 10, 16, 0.85), -12px -12px 28px rgba(45, 52, 72, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+                }}
+              >
+                {/* Recessed Well Holding Extruded Tactile Key */}
+                <div
+                  className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-[24px]"
+                  style={{
+                    background: resolvedTheme === 'light' ? '#dce1ec' : '#191d28',
+                    boxShadow:
+                      resolvedTheme === 'light'
+                        ? 'inset 6px 6px 12px rgba(163, 174, 194, 0.78), inset -6px -6px 12px rgba(255, 255, 255, 0.94)'
+                        : 'inset 6px 6px 14px rgba(9, 11, 17, 0.88), inset -5px -5px 12px rgba(42, 49, 67, 0.58)',
+                  }}
+                >
+                  <div
+                    className="flex h-12 w-12 items-center justify-center rounded-[16px]"
+                    style={{
+                      background: resolvedTheme === 'light' ? '#e9edf5' : '#232939',
+                      boxShadow:
+                        resolvedTheme === 'light'
+                          ? '5px 5px 10px rgba(163, 174, 194, 0.75), -5px -5px 10px rgba(255, 255, 255, 0.95)'
+                          : '5px 5px 12px rgba(8, 10, 16, 0.85), -4px -4px 10px rgba(46, 54, 74, 0.62)',
+                    }}
+                  >
+                    <Layers className="h-6 w-6 text-[var(--primary)]" />
+                  </div>
+                </div>
+
+                <h2
+                  id="neumorphic-unlock-title"
+                  className="text-2xl font-extrabold tracking-tight text-[var(--text)]"
+                >
+                  Neumorphic Soft Unlocked
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-muted)]">
+                  Dual-tone extruded hardware slabs, recessed concave wells, sculpted dials, and
+                  squishy physical press physics are now permanently unlocked.
+                </p>
+                <p className="mt-2 text-xs font-medium text-[var(--text-muted)]">
+                  Switch anytime in More or press the Local tab 3 times.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSoftThock(3);
+                    setShowNeumorphicReveal(false);
+                  }}
+                  className="mt-6 min-h-[50px] w-full rounded-2xl bg-[var(--primary)] px-5 text-sm font-bold text-[var(--on-primary)] transition-transform active:scale-[0.96] cursor-pointer"
+                  style={{
+                    boxShadow:
+                      resolvedTheme === 'light'
+                        ? '6px 6px 14px rgba(155, 166, 188, 0.72), -4px -4px 10px rgba(255, 255, 255, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.35)'
+                        : '6px 6px 16px rgba(8, 10, 16, 0.85), -4px -4px 12px rgba(46, 54, 74, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
+                  }}
+                >
+                  Feel Tactile Hardware
+                </button>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {!bedsideMode && (
           <FloatingNav
             activeTab={activeTab}
             iconColorMode={iconColorMode}
+            uiStyle={uiStyle}
             alarmsEnabledCount={alarmsEnabledCount}
             alarmRinging={Boolean(ringingAlarm)}
             timerLiveLabel={timerLiveLabel}
             timerAlarmActive={isTimerAlarmActive}
             stopwatchLiveLabel={stopwatchLiveLabel}
             onSelectTab={handleSelectTab}
+            onLocalTabTap={handleLocalTabTap}
           />
         )}
       </div>
